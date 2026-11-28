@@ -1,0 +1,68 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrçaFácil | Administração</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="container">
+
+        <header>
+            <h1>OrçaFácil</h1>
+            <p>Painel de administração</p>
+        </header>
+
+        <!-- LOGIN ADMINISTRATIVO -->
+        <section id="loginAdmin">
+            <h2>Acesso reservado</h2>
+
+            <form id="formLoginAdmin">
+                <label for="emailAdmin">Email</label>
+                <input
+                    type="email"
+                    id="emailAdmin"
+                    required
+                    autocomplete="username"
+                >
+
+                <label for="passwordAdmin">Palavra-passe</label>
+                <input
+                    type="password"
+                    id="passwordAdmin"
+                    required
+                    autocomplete="current-password"
+                >
+
+                <button type="submit">Entrar na administração</button>
+            </form>
+
+            <p id="mensagemLoginAdmin" role="status"></p>
+        </section>
+
+        <!-- PAINEL ADMINISTRATIVO -->
+        <section id="painelAdminApoio" hidden>
+            <h2>Gestão de pedidos de apoio</h2>
+
+            <button type="button" id="btnSairAdmin">
+                Terminar sessão
+            </button>
+
+            <div id="listaPedidosApoio">
+                <p>A carregar pedidos...</p>
+            </div>
+
+            <p id="mensagemAdminApoio" role="status"></p>
+        </section>
+
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="admin-apoio.js"></script>
+
+</body>
+</html>

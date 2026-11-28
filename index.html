@@ -181,6 +181,30 @@
 
         </div>
 
+        <!-- APOIO AO CLIENTE -->
+        <section id="areaApoio" class="area-apoio">
+            <h2>Apoio ao cliente</h2>
+            <p>Precisas de ajuda com o OrçaFácil? Envia-nos uma mensagem.</p>
+
+            <form id="formApoio">
+                <label for="apoioNome">Nome</label>
+                <input type="text" id="apoioNome" required maxlength="100">
+
+                <label for="apoioEmail">Email</label>
+                <input type="email" id="apoioEmail" required maxlength="254">
+
+                <label for="apoioAssunto">Assunto</label>
+                <input type="text" id="apoioAssunto" required maxlength="150">
+
+                <label for="apoioMensagem">Mensagem</label>
+                <textarea id="apoioMensagem" required maxlength="3000"></textarea>
+
+                <button type="submit" class="principal">Enviar pedido de apoio</button>
+
+                <p id="mensagemApoio" role="status"></p>
+            </form>
+        </section>
+
     </section>
 
     <!-- ÁREA DA APLICAÇÃO -->
@@ -587,7 +611,19 @@
             os documentos fiscais legalmente exigidos.
         </p>
         </div>
+        
+        <!-- PAINEL DE ADMINISTRAÇÃO DO APOIO -->
+        <section id="painelAdminApoio" class="area-apoio" hidden>
+            <h2>Gestão de pedidos de apoio</h2>
+            <p>Aqui podes consultar e gerir os pedidos enviados pelos clientes.</p>
 
+            <div id="listaPedidosApoio">
+                <p>A carregar pedidos...</p>
+            </div>
+
+            <p id="mensagemAdminApoio" role="status"></p>
+
+        </section>
     </main>
 
     <footer>
@@ -645,6 +681,10 @@
 
     <!-- AUTENTICAÇÃO -->
     <script src="auth.js"></script>
+
+    <script src="apoio.js"></script>
+
+    <script src="admin-apoio.js"></script>
 
 </body>
 

@@ -966,7 +966,7 @@
     // MOSTRAR HISTÓRICO
     // ==========================================
 
-    function mostrarHistorico() {
+    async function mostrarHistorico() {
         const secao = campo("historicoOrcamentos");
         const lista = campo("listaOrcamentos");
 
@@ -996,6 +996,52 @@
             );
         });
 
+        // Consultar as aprovações associadas aos orçamentos.
+
+        let aprovacoesPorOrcamento = new Map();
+
+        try {
+
+            const ids = historico
+                .map(orcamento => orcamento.id)
+                .filter(Boolean);
+
+            if (ids.length > 0) {
+
+                const { data, error } = await supabaseDados
+                    .from("orcafacil_aprovacoes")
+                    .select(`
+                orcamento_id,
+                estado,
+                mensagem_cliente,
+                respondido_at,
+                created_at,
+                expires_at,
+                revoked_at
+            `)
+                    .in("orcamento_id", ids)
+                    .order("created_at", { ascending: false });
+
+                if (error) throw error;
+
+                // Guardar apenas a aprovação mais recente de cada orçamento.
+                (data || []).forEach(aprovacao => {
+
+                    if (!aprovacoesPorOrcamento.has(aprovacao.orcamento_id)) {
+                        aprovacoesPorOrcamento.set(
+                            aprovacao.orcamento_id,
+                            aprovacao
+                        );
+                    }
+
+                });
+            }
+
+        } catch (erro) {
+
+            console.error("Erro ao consultar aprovações:", erro);
+
+        }
         historico.forEach(orcamento => {
 
             const elemento = document.createElement("div");
@@ -1015,6 +1061,63 @@
             const estado = document.createElement("p");
             estado.textContent =
                 "Estado: " + (orcamento.estado || "Pendente");
+            const aprovacao = aprovacoesPorOrcamento.get(
+                orcamento.id
+            );
+
+            const estadoAprovacao = document.createElement("p");
+
+            if (!aprovacao) {
+
+                estadoAprovacao.textContent =
+                    "Aprovação: Ainda não foi criado um link.";
+
+            } else if (aprovacao.revoked_at) {
+
+                estadoAprovacao.textContent =
+                    "Aprovação: Link revogado.";
+
+            } else if (
+                aprovacao.estado === "Pendente" &&
+                new Date(aprovacao.expires_at) <= new Date()
+            ) {
+
+                estadoAprovacao.textContent =
+                    "Aprovação: Link expirado.";
+
+            } else if (aprovacao.estado === "Pendente") {
+
+                estadoAprovacao.textContent =
+                    "Aprovação: Link ativo — aguarda resposta do cliente.";
+
+            } else {
+
+                estadoAprovacao.textContent =
+                    "Aprovação: " + aprovacao.estado;
+
+            }
+
+            if (aprovacao && aprovacao.mensagem_cliente) {
+
+                const mensagemAprovacao = document.createElement("p");
+
+                mensagemAprovacao.textContent =
+                    "Mensagem do cliente: " + aprovacao.mensagem_cliente;
+
+                elemento.append(mensagemAprovacao);
+            }
+
+            if (aprovacao && aprovacao.respondido_at) {
+
+                const dataResposta = document.createElement("p");
+
+                dataResposta.textContent =
+                    "Respondido em: " +
+                    new Date(aprovacao.respondido_at).toLocaleString("pt-PT");
+
+                elemento.append(dataResposta);
+            }
+
             const total = (orcamento.items || []).reduce(
                 (soma, item) => {
 
@@ -1049,6 +1152,25 @@
             duplicar.dataset.acao = "duplicar";
             duplicar.dataset.id = orcamento.id;
 
+            const aprovar = document.createElement("button");
+            aprovar.type = "button";
+            aprovar.className = "secundario";
+            aprovar.textContent = "Criar link de aprovação";
+            aprovar.dataset.acao = "aprovar";
+            aprovar.dataset.id = orcamento.id;
+
+            const revogar = document.createElement("button");
+            revogar.type = "button";
+            revogar.className = "remover";
+            revogar.textContent = "Revogar link";
+            revogar.dataset.acao = "revogar";
+            revogar.dataset.id = orcamento.id;
+
+            revogar.hidden = !aprovacao ||
+                aprovacao.estado !== "Pendente" ||
+                Boolean(aprovacao.revoked_at) ||
+                new Date(aprovacao.expires_at) <= new Date();
+
             const eliminar = document.createElement("button");
             eliminar.type = "button";
             eliminar.className = "remover";
@@ -1059,6 +1181,8 @@
             botoes.append(
                 abrir,
                 duplicar,
+                aprovar,
+                revogar,
                 eliminar
             );
 
@@ -1067,6 +1191,7 @@
                 cliente,
                 data,
                 estado,
+                estadoAprovacao,
                 valor,
                 botoes
             );
@@ -1074,6 +1199,16 @@
             lista.append(elemento);
         });
     }
+
+    setInterval(() => {
+        const secao = campo("historicoOrcamentos");
+
+        if (secao && !secao.hidden) {
+            mostrarHistorico();
+        }
+    }, 30000);
+
+    
     // ==========================================
     // CÓPIAS DE SEGURANÇA
     // ==========================================
@@ -2402,6 +2537,7 @@
             const id = botao.dataset.id;
             const acao = botao.dataset.acaoCliente;
 
+
             const clientes = lerJSONLocal(CHAVE_CLIENTES, []);
             const cliente = clientes.find(c => String(c.id) === String(id));
 
@@ -2532,6 +2668,8 @@
                 const id = botao.dataset.id;
                 const acao = botao.dataset.acao;
 
+                console.log("AÇÃO DO BOTÃO:", acao);
+
                 const historico = obterHistorico();
 
                 console.log("ENTREI NO EVENTO DE ABRIR HISTÓRICO");
@@ -2550,6 +2688,68 @@
                 }
 
                 try {
+                    if (acao === "revogar") {
+
+                        const confirmar = window.confirm(
+                            "Tens a certeza de que pretendes revogar este link?"
+                        );
+
+                        if (!confirmar) return;
+
+                        const { data, error } = await supabaseDados.rpc(
+                            "orcafacil_revogar_link_aprovacao",
+                            {
+                                p_orcamento_id: id
+                            }
+                        );
+
+                        if (error) throw error;
+
+                        if (!data) {
+                            alert("Não foi possível revogar o link.");
+                            return;
+                        }
+
+                        alert("Link de aprovação revogado com sucesso.");
+
+                        await mostrarHistorico();
+
+                        return;
+                    }
+                    if (acao === "aprovar") {
+                        console.log("ENTREI NA CRIAÇÃO DO LINK");
+
+                        const { data: token, error } = await supabaseDados.rpc(
+                            "orcafacil_gerar_link_aprovacao",
+                            {
+                                p_orcamento_id: id
+                            }
+                        );
+                        console.log("RESPOSTA DO SUPABASE:", { token, error });
+                        if (error) throw error;
+
+                        if (!token) {
+                            throw new Error("Não foi possível gerar o link de aprovação.");
+                        }
+
+                        const url = new URL(window.location.href);
+
+                        url.search = "";
+                        url.hash = "";
+
+                        url.searchParams.set("aprovacao", token);
+
+                        const link = url.toString();
+
+                        console.log("LINK GERADO:", link);
+
+                        window.prompt(
+                            "Copia este link de aprovação para enviar ao cliente (válido durante 30 dias):",
+                            link
+                        );
+                        await mostrarHistorico();
+                        return;
+                    }
 
                     if (acao === "abrir") {
                         // Carregar o orçamento selecionado

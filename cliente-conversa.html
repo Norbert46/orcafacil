@@ -1,0 +1,39 @@
+
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OrçaFácil | Apoio ao cliente</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <main class="container">
+        <h1>OrçaFácil</h1>
+        <h2>Conversa com o apoio ao cliente</h2>
+
+        <div id="estadoConversa">
+            A carregar conversa...
+        </div>
+
+        <div id="mensagensConversa"></div>
+
+        <form id="formMensagemCliente" hidden>
+            <textarea
+                id="textoMensagemCliente"
+                placeholder="Escreve a tua mensagem..."
+                maxlength="5000"
+                required
+            ></textarea>
+
+            <button type="submit">Enviar mensagem</button>
+        </form>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script src="cliente-conversa.js"></script>
+
+</body>
+</html>

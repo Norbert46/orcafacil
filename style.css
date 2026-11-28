@@ -1358,3 +1358,83 @@ html {
         align-items: center;
     }
 }
+/* RESUMO DOS PEDIDOS DE APOIO */
+
+.resumo-pedidos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin: 20px 0;
+}
+
+.resumo-pedido {
+    background: #f4f7fb;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resumo-pedido strong {
+    font-size: 28px;
+    color: #1e40af;
+}
+
+.resumo-pedido span {
+    font-size: 14px;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    .resumo-pedidos {
+        grid-template-columns: 1fr;
+    }
+}
+/* HISTÓRICO DAS CONVERSAS */
+
+.historico-conversa {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 15px 0;
+    padding: 15px;
+    background: #f8fafc;
+    border-radius: 12px;
+}
+
+.mensagem-historico {
+    padding: 12px 15px;
+    border-radius: 10px;
+    max-width: 90%;
+}
+
+.mensagem-historico.admin {
+    align-self: flex-end;
+    background: #dbeafe;
+    border: 1px solid #bfdbfe;
+}
+
+.mensagem-historico.cliente {
+    align-self: flex-start;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+}
+
+.mensagem-historico strong {
+    display: block;
+    margin-bottom: 6px;
+    color: #1e40af;
+}
+
+.mensagem-historico p {
+    margin: 5px 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.mensagem-historico small {
+    color: #64748b;
+    font-size: 11px;
+}
