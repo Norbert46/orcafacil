@@ -32,6 +32,9 @@
     let eventosInstalados = false;
     let aRestaurarDados = false;
     let orcamentoAtualId = null;
+    let seguimentoAtual = null;
+    let linkAprovacaoAtual = "";
+    let orcamentoAprovacaoAtual = null;
     let temporizadorPerfil = null;
     let temporizadorRascunho = null;
 
@@ -231,12 +234,40 @@
             clientes.data || []
         );
         dadosNuvemCarregados = true;
+        atualizarPainelRentabilidade();
 
         console.log(
             "Dados da conta carregados do Supabase."
         );
 
     }
+
+
+    async function carregarBiblioteca() {
+
+        if (!supabaseDados) {
+            throw new Error("A ligação ao Supabase não está disponível.");
+        }
+
+        if (!utilizadorNuvemId) {
+            throw new Error("Não foi possível identificar o utilizador.");
+        }
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_biblioteca")
+            .select("id, descricao, unidade, custo_unitario, preco_unitario, taxa_iva")
+            .eq("user_id", utilizadorNuvemId)
+            .order("descricao");
+
+        if (error) {
+            throw new Error(
+                "Erro ao carregar a biblioteca: " + error.message
+            );
+        }
+
+        return data || [];
+    }
+
 
     // ==========================================
     // LOGÓTIPO
@@ -351,6 +382,7 @@
         campo("validade").value = formatarData(validade);
     }
 
+
     function obterLinhas() {
 
         return [
@@ -364,8 +396,15 @@
                 linha.querySelector(".qtd").value
             );
 
+            const unidade =
+                linha.querySelector(".unidade")?.value.trim() || "un.";
+
             const preco = Number(
                 linha.querySelector(".preco-unit").value
+            );
+
+            const custo = Number(
+                linha.querySelector(".custo-unit")?.value || 0
             );
 
             const taxa = Number(
@@ -373,11 +412,15 @@
             );
 
             const base = quantidade * preco;
+            const custoTotal = quantidade * custo;
 
             return {
                 descricao,
                 quantidade,
+                unidade,
                 preco,
+                custo,
+                custoTotal,
                 taxa,
                 base,
                 iva: base * taxa / 100
@@ -398,10 +441,31 @@
             0
         );
 
+        // Custo total dos trabalhos
+        const custoTotal = items.reduce(
+            (soma, item) => soma + item.custoTotal,
+            0
+        );
+
+        // Lucro bruto
+        const lucroBruto = subtotal - custoTotal;
+
+        // Margem de lucro
+        const margemLucro = subtotal > 0
+            ? (lucroBruto / subtotal) * 100
+            : 0;
+
+        // Totais apresentados ao cliente
         campo("subtotal").textContent = euros(subtotal);
         campo("totalIva").textContent = euros(totalIva);
         campo("total").textContent =
             euros(subtotal + totalIva);
+
+        // Indicadores exclusivamente internos
+        campo("custoTotal").textContent = euros(custoTotal);
+        campo("lucroBruto").textContent = euros(lucroBruto);
+        campo("margemLucro").textContent =
+            margemLucro.toFixed(1) + "%";
     }
 
     function validarLinhas() {
@@ -451,11 +515,14 @@
     // ADICIONAR LINHA
     // ==========================================
 
+
     function adicionarLinha(
         descricao = "",
         quantidade = 1,
         preco = 0,
-        taxa = 23
+        taxa = 23,
+        unidade = "un.",
+        custo = 0
     ) {
 
         const linha = document.createElement("div");
@@ -486,6 +553,30 @@
         qtd.value = quantidade;
 
         qtdLabel.append(qtd);
+
+        const unidadeLabel = document.createElement("label");
+        unidadeLabel.append("Unidade");
+
+        const unidadeInput = document.createElement("input");
+        unidadeInput.className = "unidade";
+        unidadeInput.type = "text";
+        unidadeInput.placeholder = "Ex.: m²";
+        unidadeInput.value = unidade;
+
+        unidadeLabel.append(unidadeInput);
+
+        // Custo unitário
+        const custoLabel = document.createElement("label");
+        custoLabel.append("Custo unit. (€)");
+
+        const custoInput = document.createElement("input");
+        custoInput.className = "custo-unit";
+        custoInput.type = "number";
+        custoInput.min = "0";
+        custoInput.step = "0.01";
+        custoInput.value = custo;
+
+        custoLabel.append(custoInput);
 
         const precoLabel = document.createElement("label");
         precoLabel.append("Preço unit. (€)");
@@ -531,6 +622,8 @@
         linha.append(
             descLabel,
             qtdLabel,
+            unidadeLabel,
+            custoLabel,
             precoLabel,
             ivaLabel,
             remover
@@ -540,7 +633,6 @@
 
         calcular();
     }
-
     // ==========================================
     // DADOS PROFISSIONAIS E RASCUNHO
     // ==========================================
@@ -560,7 +652,19 @@
         };
     }
 
+
     function dadosOrcamento() {
+
+        const historicoAtual = obterHistorico();
+
+        const orcamentoAnterior = historicoAtual.find(
+            item => item.id === orcamentoAtualId
+        );
+
+        const seguimento = seguimentoAtual ??
+            orcamentoAnterior?.seguimento ??
+            null;
+
         return {
             empresa: campo("empresa").value.trim(),
             nif: campo("nifEmpresa").value.trim(),
@@ -574,9 +678,12 @@
             validade: campo("validade").value,
             notas: campo("notas").value.trim(),
             estado: campo("estadoOrcamento")?.value || "Pendente",
-            items: obterLinhas()
+            items: obterLinhas(),
+
+            ...(seguimento ? { seguimento: seguimento } : {})
         };
     }
+
 
     // ==========================================
     // GUARDAR PERFIL NO SUPABASE
@@ -813,6 +920,315 @@
     }
 
 
+
+    function atualizarPainelRentabilidade() {
+        const historico = obterHistorico();
+
+
+        const periodo = Number(
+            document.getElementById("rentPeriodo")?.value || 0
+        );
+
+        const hoje = new Date();
+
+        const inicioPeriodo = new Date(
+            hoje.getFullYear(),
+            hoje.getMonth() - periodo + 1,
+            1
+        );
+
+        const historicoPeriodo = historico.filter(orcamento => {
+            if (periodo === 0) return true;
+
+            const data = new Date(
+                String(orcamento.data || "") + "T12:00:00"
+            );
+
+            return !isNaN(data.getTime()) && data >= inicioPeriodo;
+        });
+
+        const aceites = historicoPeriodo.filter(
+            o => o.estado === "Aceite"
+        );
+
+        const pendentes = historicoPeriodo.filter(
+            o => o.estado === "Pendente" ||
+                o.estado === "Enviado ao cliente"
+        );
+
+        const recusados = historicoPeriodo.filter(
+            o => o.estado === "Recusado"
+        );
+
+
+        let vendas = 0;
+        let custos = 0;
+        const trabalhos = [];
+        const evolucaoMensal = {};
+
+        aceites.forEach(orcamento => {
+            (orcamento.items || []).forEach(item => {
+                const quantidade = Number(item.quantidade || 0);
+                const preco = Number(item.preco || 0);
+                const custo = Number(item.custo || 0);
+
+                const vendaTotal = quantidade * preco;
+                const custoTotal = quantidade * custo;
+
+                vendas += vendaTotal;
+                custos += custoTotal;
+
+                trabalhos.push({
+                    descricao: item.descricao || "Trabalho sem descrição",
+                    venda: vendaTotal,
+                    custo: custoTotal,
+                    lucro: vendaTotal - custoTotal
+                });
+
+            });
+
+            // Agrupar os valores por mês
+            const dataOrcamento = String(orcamento.data || "");
+
+            if (/^\d{4}-\d{2}-\d{2}$/.test(dataOrcamento)) {
+                const mes = dataOrcamento.substring(0, 7);
+
+                if (!evolucaoMensal[mes]) {
+                    evolucaoMensal[mes] = {
+                        vendas: 0,
+                        custos: 0
+                    };
+                }
+
+                (orcamento.items || []).forEach(item => {
+                    const quantidade = Number(item.quantidade || 0);
+                    const preco = Number(item.preco || 0);
+                    const custo = Number(item.custo || 0);
+
+                    evolucaoMensal[mes].vendas += quantidade * preco;
+                    evolucaoMensal[mes].custos += quantidade * custo;
+                });
+            }
+        });
+
+        const lucro = vendas - custos;
+        const margem = vendas > 0
+            ? (lucro / vendas) * 100
+            : 0;
+
+        const decididos = aceites.length + recusados.length;
+
+        const aprovacao = decididos > 0
+            ? (aceites.length / decididos) * 100
+            : 0;
+
+        const euros = valor =>
+            valor.toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        const atualizar = (id, valor) => {
+            const elemento = document.getElementById(id);
+            if (elemento) elemento.textContent = valor;
+        };
+
+        atualizar("rentVendas", euros(vendas));
+        atualizar("rentCustos", euros(custos));
+        atualizar("rentLucro", euros(lucro));
+        atualizar("rentMargem", margem.toFixed(1) + "%");
+        atualizar("rentAprovacao", aprovacao.toFixed(1) + "%");
+
+        atualizar("rentPendentes", pendentes.length);
+        atualizar("rentAceites", aceites.length);
+        atualizar("rentRecusados", recusados.length);
+
+        // Apresentar evolução mensal
+        const elementoMensal = document.getElementById("rentEvolucaoMensal");
+
+        if (elementoMensal) {
+            const meses = Object.keys(evolucaoMensal).sort();
+
+            if (meses.length === 0) {
+                elementoMensal.innerHTML =
+                    "<p>Ainda não existem dados mensais para apresentar.</p>";
+            } else {
+                elementoMensal.innerHTML = meses.map(mes => {
+                    const valores = evolucaoMensal[mes];
+                    const lucroMensal = valores.vendas - valores.custos;
+
+                    const data = new Date(mes + "-01T12:00:00");
+
+                    const nomeMes = data.toLocaleDateString("pt-PT", {
+                        month: "long",
+                        year: "numeric"
+                    });
+
+                    return `
+                    <div class="linha-rentabilidade">
+                        <strong>${nomeMes}</strong>
+                        <span>Vendas: ${euros(valores.vendas)}</span>
+                        <span>Custos: ${euros(valores.custos)}</span>
+                        <span>Lucro: ${euros(lucroMensal)}</span>
+                    </div>
+                `;
+                }).join("");
+            }
+        }
+
+        // Gerar gráfico mensal
+        const grafico = document.getElementById("rentGraficoMensal");
+
+        if (grafico) {
+            const mesesGrafico = Object.keys(evolucaoMensal).sort();
+
+            if (mesesGrafico.length === 0) {
+                grafico.innerHTML = "";
+            } else {
+                const largura = 720;
+                const altura = 300;
+                const margemEsquerda = 55;
+                const margemDireita = 20;
+                const margemTopo = 25;
+                const margemBase = 55;
+
+                const areaLargura = largura - margemEsquerda - margemDireita;
+                const areaAltura = altura - margemTopo - margemBase;
+
+                const maximo = Math.max(
+                    1,
+                    ...mesesGrafico.flatMap(mes => [
+                        evolucaoMensal[mes].vendas,
+                        evolucaoMensal[mes].custos,
+                        evolucaoMensal[mes].vendas - evolucaoMensal[mes].custos
+                    ])
+                );
+
+                const escala = areaAltura / maximo;
+                const larguraGrupo = areaLargura / mesesGrafico.length;
+                const larguraBarra = Math.min(22, larguraGrupo / 5);
+
+                let barras = "";
+                let etiquetas = "";
+                let linhas = "";
+
+                for (let i = 0; i <= 4; i++) {
+                    const y = margemTopo + areaAltura - (areaAltura * i / 4);
+                    const valor = maximo * i / 4;
+
+                    linhas += `
+                    <line x1="${margemEsquerda}" y1="${y}"
+                        x2="${largura - margemDireita}" y2="${y}"
+                        stroke="#dddddd" stroke-dasharray="4 4"/>
+                    <text x="${margemEsquerda - 8}" y="${y + 4}"
+                        text-anchor="end" font-size="11" fill="#666">
+                        ${Math.round(valor)}
+                    </text>
+                `;
+                }
+
+                mesesGrafico.forEach((mes, indice) => {
+                    const valores = evolucaoMensal[mes];
+                    const lucroMensal = valores.vendas - valores.custos;
+
+                    const centro = margemEsquerda +
+                        larguraGrupo * indice +
+                        larguraGrupo / 2;
+
+                    const dados = [
+                        { valor: valores.vendas, cor: "#2878d0" },
+                        { valor: valores.custos, cor: "#e5a13b" },
+                        { valor: lucroMensal, cor: "#299b68" }
+                    ];
+
+                    dados.forEach((dado, posicao) => {
+                        const x = centro +
+                            (posicao - 1) * (larguraBarra + 3) -
+                            larguraBarra / 2;
+
+                        const alturaBarra = Math.max(0, dado.valor * escala);
+                        const y = margemTopo + areaAltura - alturaBarra;
+
+                        barras += `
+                        <rect x="${x}" y="${y}"
+                            width="${larguraBarra}"
+                            height="${alturaBarra}"
+                            rx="3"
+                            fill="${dado.cor}">
+                        </rect>
+                    `;
+                    });
+
+                    const data = new Date(mes + "-01T12:00:00");
+
+                    const nomeMes = data.toLocaleDateString("pt-PT", {
+                        month: "short",
+                        year: "2-digit"
+                    });
+
+                    etiquetas += `
+                    <text x="${centro}" y="${altura - 20}"
+                        text-anchor="middle" font-size="12" fill="#555">
+                        ${nomeMes}
+                    </text>
+                `;
+                });
+
+                grafico.innerHTML = `
+                <div style="width:100%; overflow-x:auto;">
+                    <svg viewBox="0 0 ${largura} ${altura}"
+                        style="width:100%; min-width:320px; height:auto;"
+                        role="img"
+                        aria-label="Gráfico mensal de vendas, custos e lucro">
+
+                        ${linhas}
+                        ${barras}
+                        ${etiquetas}
+                    </svg>
+                </div>
+
+                <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; font-size:13px;">
+                    <span><span style="color:#2878d0;">●</span> Vendas</span>
+                    <span><span style="color:#e5a13b;">●</span> Custos</span>
+                    <span><span style="color:#299b68;">●</span> Lucro</span>
+                </div>
+            `;
+            }
+        }
+
+        trabalhos.sort((a, b) => b.lucro - a.lucro);
+
+        const lista = document.getElementById("rentMaisRentaveis");
+
+        if (lista) {
+            if (trabalhos.length === 0) {
+                lista.innerHTML = "<p>Ainda não existem trabalhos aceites.</p>";
+            } else {
+                lista.innerHTML = trabalhos.slice(0, 5).map(item => `
+                <div class="linha-rentabilidade">
+                    <strong>${item.descricao.replace(/[&<>"']/g, caracter => ({
+                    "&": "&amp;",
+                    "<": "&lt;",
+                    ">": "&gt;",
+                    '"': "&quot;",
+                    "'": "&#39;"
+                })[caracter])}</strong>
+                    <span>Lucro: ${euros(item.lucro)}</span>
+                </div>
+            `).join("");
+            }
+        }
+    }
+
+    const filtroRentPeriodo = document.getElementById("rentPeriodo");
+
+    if (filtroRentPeriodo) {
+        filtroRentPeriodo.addEventListener("change", () => {
+            atualizarPainelRentabilidade();
+        });
+    }
+
+
     async function guardarNoHistorico() {
         exigirNuvem();
 
@@ -948,7 +1364,9 @@
                     item.descricao || "",
                     item.quantidade ?? 1,
                     item.preco ?? 0,
-                    Number(item.taxa ?? 23)
+                    Number(item.taxa ?? 23),
+                    item.unidade || "un.",
+                    item.custo ?? 0
                 );
             });
         } else {
@@ -1061,6 +1479,73 @@
             const estado = document.createElement("p");
             estado.textContent =
                 "Estado: " + (orcamento.estado || "Pendente");
+
+            const seguimento = orcamento.seguimento;
+
+            const informacaoSeguimento = document.createElement("p");
+
+            if (seguimento) {
+
+                const hoje = new Date();
+
+                const hojeFormatado =
+                    hoje.getFullYear() + "-" +
+                    String(hoje.getMonth() + 1).padStart(2, "0") + "-" +
+                    String(hoje.getDate()).padStart(2, "0");
+
+                const dataPrevista = seguimento.dataSeguimento;
+
+                const dataFormatada = dataPrevista
+                    ? new Date(dataPrevista + "T00:00:00")
+                        .toLocaleDateString("pt-PT")
+                    : "Data não definida";
+
+                if (seguimento.estado === "Pendente") {
+
+                    if (dataPrevista < hojeFormatado) {
+                        informacaoSeguimento.textContent =
+                            "Seguimento em atraso — previsto para " + dataFormatada;
+
+                    } else if (dataPrevista === hojeFormatado) {
+                        informacaoSeguimento.textContent =
+                            "Seguimento devido hoje.";
+
+                    } else {
+                        informacaoSeguimento.textContent =
+                            "Seguimento pendente — previsto para " + dataFormatada;
+                    }
+
+                } else {
+                    informacaoSeguimento.textContent =
+                        "Seguimento: " + seguimento.estado;
+
+                    if (seguimento.estado === "Concluído") {
+
+                        if (seguimento.resposta) {
+                            const respostaCliente = document.createElement("p");
+
+                            respostaCliente.textContent =
+                                "Resposta do cliente: " + seguimento.resposta;
+
+                            elemento.append(respostaCliente);
+                        }
+
+                        if (seguimento.dataResposta) {
+                            const dataRespostaSeguimento =
+                                document.createElement("p");
+
+                            dataRespostaSeguimento.textContent =
+                                "Data da resposta: " +
+                                new Date(seguimento.dataResposta)
+                                    .toLocaleString("pt-PT");
+
+                            elemento.append(dataRespostaSeguimento);
+                        }
+                    }
+                }
+
+            }
+
             const aprovacao = aprovacoesPorOrcamento.get(
                 orcamento.id
             );
@@ -1171,6 +1656,18 @@
                 Boolean(aprovacao.revoked_at) ||
                 new Date(aprovacao.expires_at) <= new Date();
 
+
+            const responder = document.createElement("button");
+            responder.type = "button";
+            responder.className = "principal";
+            responder.textContent = "Registar resposta ao cliente";
+            responder.dataset.acao = "responder";
+            responder.dataset.id = orcamento.id;
+
+            responder.hidden = !seguimento ||
+                seguimento.estado !== "Pendente";
+
+
             const eliminar = document.createElement("button");
             eliminar.type = "button";
             eliminar.className = "remover";
@@ -1182,19 +1679,33 @@
                 abrir,
                 duplicar,
                 aprovar,
-                revogar,
-                eliminar
+                revogar
             );
+
+            if (!responder.hidden) {
+                botoes.append(responder);
+            }
+
+            botoes.append(eliminar);
+
 
             elemento.append(
                 titulo,
                 cliente,
                 data,
-                estado,
+                estado
+            );
+
+            if (seguimento) {
+                elemento.append(informacaoSeguimento);
+            }
+
+            elemento.append(
                 estadoAprovacao,
                 valor,
                 botoes
             );
+
 
             lista.append(elemento);
         });
@@ -1208,7 +1719,7 @@
         }
     }, 30000);
 
-    
+
     // ==========================================
     // CÓPIAS DE SEGURANÇA
     // ==========================================
@@ -1830,9 +2341,17 @@
 
                 doc.text("DESCRIÇÃO", 21, y + 1);
 
+
                 doc.text(
                     "QTD.",
-                    105,
+                    91,
+                    y + 1,
+                    { align: "right" }
+                );
+
+                doc.text(
+                    "UN.",
+                    111,
                     y + 1,
                     { align: "right" }
                 );
@@ -1858,6 +2377,7 @@
                     { align: "right" }
                 );
 
+
                 y += 11;
             }
 
@@ -1869,7 +2389,7 @@
 
                 const descricao = doc.splitTextToSize(
                     item.descricao,
-                    70
+                    65
                 );
 
                 const altura = Math.max(
@@ -1903,7 +2423,14 @@
 
                 doc.text(
                     String(item.quantidade),
-                    105,
+                    91,
+                    y,
+                    { align: "right" }
+                );
+
+                doc.text(
+                    item.unidade || "un.",
+                    111,
                     y,
                     { align: "right" }
                 );
@@ -2688,6 +3215,63 @@
                 }
 
                 try {
+                    if (acao === "responder") {
+
+                        const resposta = prompt(
+                            "Regista a resposta recebida do cliente:"
+                        );
+
+                        if (resposta === null) return;
+
+                        if (!resposta.trim()) {
+                            mostrarMensagem(
+                                "Tens de escrever a resposta do cliente."
+                            );
+                            return;
+                        }
+
+                        const dadosAtualizados = {
+                            ...orcamento,
+
+                            seguimento: {
+                                ...(orcamento.seguimento || {}),
+                                estado: "Concluído",
+                                dataResposta: new Date().toISOString(),
+                                resposta: resposta.trim()
+                            }
+                        };
+
+                        const { data, error } = await supabaseDados
+                            .rpc("orcafacil_guardar_orcamento", {
+                                p_id: id,
+                                p_dados: dadosAtualizados
+                            })
+                            .single();
+
+                        if (error) throw error;
+
+                        const guardado = {
+                            ...(data.dados || dadosAtualizados),
+                            id: data.id,
+                            numero: data.numero
+                        };
+
+                        const historicoAtualizado = obterHistorico().map(item =>
+                            String(item.id) === String(id)
+                                ? guardado
+                                : item
+                        );
+
+                        guardarHistoricoLocal(historicoAtualizado);
+
+                        mostrarMensagem(
+                            "Resposta do cliente registada com sucesso."
+                        );
+
+                        await mostrarHistorico();
+
+                        return;
+                    }
                     if (acao === "revogar") {
 
                         const confirmar = window.confirm(
@@ -2734,6 +3318,8 @@
 
                         const url = new URL(window.location.href);
 
+                        url.protocol = "https:";
+
                         url.search = "";
                         url.hash = "";
 
@@ -2743,10 +3329,11 @@
 
                         console.log("LINK GERADO:", link);
 
-                        window.prompt(
-                            "Copia este link de aprovação para enviar ao cliente (válido durante 30 dias):",
-                            link
-                        );
+                        linkAprovacaoAtual = link;
+                        orcamentoAprovacaoAtual = orcamento;
+
+                        campo("janelaAprovacao").hidden = false;
+
                         await mostrarHistorico();
                         return;
                     }
@@ -2784,12 +3371,15 @@
                                 Date.now() - new Date().getTimezoneOffset() * 60000
                             ).toISOString().slice(0, 10),
                             id: null,
+                            seguimento: null,
                             atualizadoEm: new Date().toISOString()
                         };
 
                         preencherFormulario(copia);
 
                         orcamentoAtualId = null;
+
+                        abrirPagina("orcamentos");
 
                         guardarRascunho();
 
@@ -3088,6 +3678,7 @@
         });
 
         // Confirmar e enviar
+
         botaoConfirmarEmail.addEventListener("click", async () => {
 
             const email = emailDestino.value.trim();
@@ -3144,11 +3735,70 @@
                     );
                 }
 
+                // ==========================================
+                // REGISTAR ENVIO E CALCULAR 3 DIAS ÚTEIS
+                // ==========================================
+
+                const dataEnvio = new Date();
+                const dataSeguimento = new Date(dataEnvio);
+
+                let diasUteis = 0;
+
+                while (diasUteis < 3) {
+                    dataSeguimento.setDate(
+                        dataSeguimento.getDate() + 1
+                    );
+
+                    const diaSemana = dataSeguimento.getDay();
+
+                    if (diaSemana !== 0 && diaSemana !== 6) {
+                        diasUteis++;
+                    }
+                }
+
+                const dataSeguimentoFormatada =
+                    dataSeguimento.getFullYear() + "-" +
+                    String(dataSeguimento.getMonth() + 1).padStart(2, "0") + "-" +
+                    String(dataSeguimento.getDate()).padStart(2, "0");
+
+                campo("estadoOrcamento").value = "Enviado ao cliente";
+
+                seguimentoAtual = {
+                    dataEnvio: dataEnvio.toISOString(),
+                    prazoDiasUteis: 3,
+                    dataSeguimento: dataSeguimentoFormatada,
+                    estado: "Pendente",
+                    dataResposta: null,
+                    resposta: "",
+                    emailDestino: email
+                };
+
+                // Guardar novamente o orçamento com o seguimento.
+                // Limpar a variável temporária mesmo que a gravação falhe.
+
+                let seguimentoGuardado = false;
+
+                try {
+                    seguimentoGuardado = await guardarNoHistorico();
+                } finally {
+                    seguimentoAtual = null;
+                }
+
                 janelaEmail.hidden = true;
 
-                mostrarMensagem(
-                    "Orçamento enviado por email com sucesso!"
-                );
+                if (seguimentoGuardado) {
+                    mostrarMensagem(
+                        "Orçamento enviado com sucesso! " +
+                        "Seguimento agendado para " +
+                        dataSeguimentoFormatada + "."
+                    );
+                } else {
+                    mostrarMensagem(
+                        "O email foi enviado, mas não foi possível " +
+                        "guardar o registo de seguimento. " +
+                        "Verifica a gravação do orçamento."
+                    );
+                }
 
                 mostrarHistorico();
 
@@ -3164,6 +3814,202 @@
                 botaoCancelarEmail.disabled = false;
             }
         });
+
+        // ==========================================
+        // JANELA DE ENVIO DO LINK DE APROVAÇÃO
+        // ==========================================
+
+        // FECHAR JANELA
+
+        campo("fecharJanelaAprovacao").addEventListener(
+            "click",
+            () => {
+                campo("janelaAprovacao").hidden = true;
+            }
+        );
+
+        // COPIAR LINK
+
+        campo("copiarLinkAprovacao").addEventListener(
+            "click",
+            async () => {
+
+                if (!linkAprovacaoAtual) {
+                    mostrarMensagem("Não existe nenhum link para copiar.");
+                    return;
+                }
+
+                try {
+                    await navigator.clipboard.writeText(
+                        linkAprovacaoAtual
+                    );
+
+                    mostrarMensagem(
+                        "Link de aprovação copiado com sucesso!"
+                    );
+
+                } catch (erro) {
+                    console.error("Erro ao copiar link:", erro);
+
+                    window.prompt(
+                        "Copia o link de aprovação:",
+                        linkAprovacaoAtual
+                    );
+                }
+            }
+        );
+
+        // ENVIAR POR WHATSAPP
+        // ENVIAR LINK DE APROVAÇÃO POR EMAIL
+        campo("emailLinkAprovacao").addEventListener(
+            "click",
+            async () => {
+
+                if (!linkAprovacaoAtual || !orcamentoAprovacaoAtual) {
+                    mostrarMensagem("Não existe nenhum link de aprovação.");
+                    return;
+                }
+
+                const email = window.prompt(
+                    "Introduz o endereço de email do cliente:"
+                );
+
+                if (email === null || !email.trim()) {
+                    return;
+                }
+
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+                    mostrarMensagem("O endereço de email não é válido.");
+                    return;
+                }
+
+                const botao = campo("emailLinkAprovacao");
+
+                botao.disabled = true;
+
+                try {
+
+                    const { data, error } =
+                        await supabaseDados.functions.invoke(
+                            "enviar-orcamento-email",
+                            {
+                                body: {
+                                    to: email.trim(),
+                                    cliente: orcamentoAprovacaoAtual.cliente,
+                                    numero: orcamentoAprovacaoAtual.numero,
+                                    linkAprovacao: linkAprovacaoAtual
+                                }
+                            }
+                        );
+
+                    if (error) {
+                        throw error;
+                    }
+
+                    if (!data?.sucesso) {
+                        throw new Error(
+                            data?.erro || "Não foi possível enviar o email."
+                        );
+                    }
+
+                    mostrarMensagem(
+                        "Link de aprovação enviado por email com sucesso!"
+                    );
+
+                    campo("janelaAprovacao").hidden = true;
+
+                } catch (erro) {
+
+                    console.error("Erro ao enviar link:", erro);
+
+                    mostrarMensagem(
+                        "Não foi possível enviar o email. Verifica a ligação e tenta novamente."
+                    );
+
+                } finally {
+                    botao.disabled = false;
+                }
+            }
+        );
+        campo("whatsappLinkAprovacao").addEventListener(
+            "click",
+            () => {
+
+                if (!linkAprovacaoAtual) {
+                    mostrarMensagem("Não existe nenhum link para enviar.");
+                    return;
+                }
+
+                const clientes = lerJSONLocal(CHAVE_CLIENTES, []);
+
+                const idCliente = orcamentoAprovacaoAtual?.clienteId;
+
+                let cliente = clientes.find(
+                    c => String(c.id) === String(idCliente)
+                );
+
+                // Se não encontrar pelo ID, procura pelo nome.
+                if (!cliente) {
+                    cliente = clientes.find(
+                        c =>
+                            (c.nome || "").trim().toLowerCase() ===
+                            (orcamentoAprovacaoAtual?.cliente || "")
+                                .trim().toLowerCase()
+                    );
+                }
+
+                let telefone = (cliente?.telefone || "").trim();
+
+                // Se não existir telefone, pedir ao profissional.
+                if (!telefone) {
+                    telefone = window.prompt(
+                        "Este cliente não tem telefone registado. Introduz o número de WhatsApp, incluindo o indicativo do país se não for português:"
+                    );
+
+                    if (telefone === null || !telefone.trim()) {
+                        return;
+                    }
+                }
+
+                // Preparar o número para o WhatsApp.
+                let numeroWhatsApp = telefone.replace(/\D/g, "");
+
+                if (numeroWhatsApp.startsWith("00")) {
+                    numeroWhatsApp = numeroWhatsApp.slice(2);
+                }
+
+                // Assumir indicativo português para números com 9 dígitos.
+                if (numeroWhatsApp.length === 9) {
+                    numeroWhatsApp = "351" + numeroWhatsApp;
+                }
+
+                if (
+                    numeroWhatsApp.length < 10 ||
+                    numeroWhatsApp.length > 15
+                ) {
+                    alert("O número de telemóvel não parece válido.");
+                    return;
+                }
+
+                const nomeCliente =
+                    orcamentoAprovacaoAtual?.cliente || "Cliente";
+
+                const numeroOrcamento =
+                    orcamentoAprovacaoAtual?.numero || "";
+
+                const mensagem =
+                    `Olá ${nomeCliente}, segue o link para consultar e aprovar o orçamento ${numeroOrcamento}: ${linkAprovacaoAtual}`;
+
+                const urlWhatsApp =
+                    "https://wa.me/" +
+                    numeroWhatsApp +
+                    "?text=" +
+                    encodeURIComponent(mensagem);
+
+                window.open(urlWhatsApp, "_blank");
+            }
+        );
+
 
         // CÓPIAS DE SEGURANÇA
 
@@ -3381,12 +4227,404 @@
             });
 
             this.classList.add("ativo");
+
+            if (this.dataset.seccao === "novo") {
+                campo("novoOrcamento").click();
+                return;
+            }
+
             abrirPagina(this.dataset.seccao);
         });
     });
-
     // Abrir o painel inicial por defeito
     abrirPagina("painel");
+
+
+    // ==========================================
+    // ABRIR E FECHAR A BIBLIOTECA DE TRABALHOS
+    // ==========================================
+
+
+    // ==========================================
+    // BIBLIOTECA DE TRABALHOS
+    // ==========================================
+
+    let trabalhosBiblioteca = [];
+    let idTrabalhoEmEdicao = null;
+
+
+    const modalBiblioteca = document.getElementById("modalBiblioteca");
+    const botaoFecharBiblioteca = document.getElementById("fecharBiblioteca");
+    const listaBiblioteca = document.getElementById("listaBiblioteca");
+    const pesquisaBiblioteca = document.getElementById("pesquisaBiblioteca");
+
+    const botaoGuardarBiblioteca = document.getElementById("guardarBiblioteca");
+
+
+    // Apresentar os trabalhos na biblioteca
+    function apresentarBiblioteca() {
+
+        if (!listaBiblioteca) return;
+
+        const pesquisa = pesquisaBiblioteca
+            ? pesquisaBiblioteca.value.trim().toLowerCase()
+            : "";
+
+        const filtrados = trabalhosBiblioteca.filter(trabalho =>
+            trabalho.descricao.toLowerCase().includes(pesquisa)
+        );
+
+        listaBiblioteca.textContent = "";
+
+        if (filtrados.length === 0) {
+            listaBiblioteca.textContent = "Não foram encontrados trabalhos.";
+            return;
+        }
+
+        filtrados.forEach(trabalho => {
+
+            const elemento = document.createElement("div");
+            elemento.className = "item-biblioteca";
+
+            const informacao = document.createElement("div");
+
+            const descricao = document.createElement("strong");
+            descricao.textContent = trabalho.descricao;
+
+            const detalhes = document.createElement("p");
+            detalhes.textContent =
+                `Custo: ${Number(trabalho.custo_unitario || 0).toFixed(2)} € / ${trabalho.unidade} | ` +
+                `Venda: ${Number(trabalho.preco_unitario || 0).toFixed(2)} € / ${trabalho.unidade} | ` +
+                `IVA: ${trabalho.taxa_iva}%`;
+
+            informacao.appendChild(descricao);
+            informacao.appendChild(detalhes);
+
+            const botoes = document.createElement("div");
+
+            const botaoAdicionar = document.createElement("button");
+            botaoAdicionar.type = "button";
+            botaoAdicionar.textContent = "Adicionar";
+            botaoAdicionar.dataset.acao = "adicionar";
+            botaoAdicionar.dataset.id = trabalho.id;
+
+            const botaoEditar = document.createElement("button");
+            botaoEditar.type = "button";
+            botaoEditar.textContent = "Editar";
+            botaoEditar.dataset.acao = "editar";
+            botaoEditar.dataset.id = trabalho.id;
+
+            const botaoEliminar = document.createElement("button");
+            botaoEliminar.type = "button";
+            botaoEliminar.textContent = "Eliminar";
+            botaoEliminar.dataset.acao = "eliminar";
+            botaoEliminar.dataset.id = trabalho.id;
+
+            botoes.appendChild(botaoAdicionar);
+            botoes.appendChild(botaoEditar);
+            botoes.appendChild(botaoEliminar);
+
+            elemento.appendChild(informacao);
+            elemento.appendChild(botoes);
+
+            listaBiblioteca.appendChild(elemento);
+        });
+    }
+
+
+    // Atualizar a biblioteca a partir do Supabase
+    async function atualizarBiblioteca() {
+
+        listaBiblioteca.textContent = "A carregar biblioteca...";
+
+        try {
+            trabalhosBiblioteca = await carregarBiblioteca();
+            apresentarBiblioteca();
+        } catch (erro) {
+            console.error("Erro na biblioteca:", erro);
+            listaBiblioteca.textContent = "Não foi possível carregar a biblioteca.";
+        }
+    }
+
+
+    // Abrir biblioteca
+    const botaoAbrirBiblioteca =
+        document.getElementById("abrirBiblioteca");
+
+    if (botaoAbrirBiblioteca && modalBiblioteca) {
+
+        botaoAbrirBiblioteca.addEventListener("click", async () => {
+
+            modalBiblioteca.hidden = false;
+
+            if (pesquisaBiblioteca) {
+                pesquisaBiblioteca.value = "";
+            }
+
+            await atualizarBiblioteca();
+        });
+    }
+
+
+    // Fechar biblioteca
+    if (botaoFecharBiblioteca && modalBiblioteca) {
+
+        botaoFecharBiblioteca.addEventListener("click", () => {
+            modalBiblioteca.hidden = true;
+        });
+    }
+
+
+    if (modalBiblioteca) {
+
+        modalBiblioteca.addEventListener("click", evento => {
+
+            if (evento.target === modalBiblioteca) {
+                modalBiblioteca.hidden = true;
+            }
+        });
+    }
+
+
+    // Pesquisa de trabalhos
+    if (pesquisaBiblioteca) {
+
+        pesquisaBiblioteca.addEventListener("input", () => {
+            apresentarBiblioteca();
+        });
+    }
+
+
+    // Ações dos trabalhos
+    if (listaBiblioteca) {
+
+        listaBiblioteca.addEventListener("click", async evento => {
+
+            const botao = evento.target.closest("button[data-acao]");
+
+            if (!botao) return;
+
+            const id = botao.dataset.id;
+            const acao = botao.dataset.acao;
+
+            const trabalho = trabalhosBiblioteca.find(item =>
+                String(item.id) === String(id)
+            );
+
+            if (!trabalho) return;
+
+
+            // ADICIONAR AO ORÇAMENTO
+            if (acao === "adicionar") {
+
+                adicionarLinha(
+                    trabalho.descricao,
+                    1,
+                    Number(trabalho.preco_unitario),
+                    Number(trabalho.taxa_iva),
+                    trabalho.unidade,
+                    Number(trabalho.custo_unitario || 0)
+                );
+
+                // Garantir que a secção dos orçamentos está visível.
+                abrirPagina("orcamentos");
+
+                // Fechar a biblioteca.
+                modalBiblioteca.hidden = true;
+
+                // Guardar o rascunho com o novo trabalho.
+                guardarRascunho();
+
+                // Mostrar a nova linha no ecrã.
+                const ultimaLinha = linhas.lastElementChild;
+
+                if (ultimaLinha) {
+                    ultimaLinha.scrollIntoView({
+                        behavior: "smooth",
+                        block: "center"
+                    });
+                }
+
+                mostrarMensagem(
+                    "Trabalho adicionado ao orçamento com sucesso."
+                );
+
+                return;
+            }
+
+            // EDITAR TRABALHO
+            if (acao === "editar") {
+
+                idTrabalhoEmEdicao = trabalho.id;
+
+                document.getElementById("bibliotecaDescricao").value =
+                    trabalho.descricao;
+
+                document.getElementById("bibliotecaUnidade").value =
+                    trabalho.unidade;
+                document.getElementById("bibliotecaCusto").value =
+                    trabalho.custo_unitario || 0;
+
+                document.getElementById("bibliotecaPreco").value =
+                    trabalho.preco_unitario;
+
+                document.getElementById("bibliotecaIVA").value =
+                    trabalho.taxa_iva;
+
+                botaoGuardarBiblioteca.textContent = "Atualizar trabalho";
+
+                let botaoCancelar = document.getElementById("cancelarEdicaoBiblioteca");
+
+                if (!botaoCancelar) {
+
+                    botaoCancelar = document.createElement("button");
+                    botaoCancelar.type = "button";
+                    botaoCancelar.id = "cancelarEdicaoBiblioteca";
+                    botaoCancelar.textContent = "Cancelar edição";
+
+                    botaoGuardarBiblioteca.insertAdjacentElement(
+                        "afterend",
+                        botaoCancelar
+                    );
+
+                    botaoCancelar.addEventListener("click", cancelarEdicaoBiblioteca);
+                }
+            }
+
+
+            // ELIMINAR TRABALHO
+            if (acao === "eliminar") {
+
+                const confirmar = confirm(
+                    `Queres eliminar o trabalho "${trabalho.descricao}" da biblioteca?`
+                );
+
+                if (!confirmar) return;
+
+                try {
+
+                    const { error } = await supabaseDados
+                        .from("orcafacil_biblioteca")
+                        .delete()
+                        .eq("id", trabalho.id)
+                        .eq("user_id", utilizadorNuvemId);
+
+                    if (error) throw error;
+
+                    await atualizarBiblioteca();
+
+                } catch (erro) {
+
+                    console.error("Erro ao eliminar trabalho:", erro);
+
+                    alert("Não foi possível eliminar o trabalho: " + erro.message);
+                }
+            }
+        });
+    }
+
+
+    // Cancelar edição
+    function cancelarEdicaoBiblioteca() {
+
+        idTrabalhoEmEdicao = null;
+
+        document.getElementById("bibliotecaDescricao").value = "";
+        document.getElementById("bibliotecaUnidade").value = "un.";
+        document.getElementById("bibliotecaCusto").value = "0";
+        document.getElementById("bibliotecaPreco").value = "";
+        document.getElementById("bibliotecaIVA").value = "23";
+
+        botaoGuardarBiblioteca.textContent = "Guardar trabalho";
+
+        const botaoCancelar = document.getElementById("cancelarEdicaoBiblioteca");
+
+        if (botaoCancelar) {
+            botaoCancelar.remove();
+        }
+    }
+
+
+    // Guardar ou atualizar trabalho
+    if (botaoGuardarBiblioteca) {
+
+        botaoGuardarBiblioteca.addEventListener("click", async () => {
+
+            const descricao = document.getElementById("bibliotecaDescricao").value.trim();
+            const unidade = document.getElementById("bibliotecaUnidade").value.trim();
+            const preco = Number(document.getElementById("bibliotecaPreco").value);
+            const taxa = Number(document.getElementById("bibliotecaIVA").value);
+
+            if (
+                !descricao ||
+                !unidade ||
+                document.getElementById("bibliotecaPreco").value === "" ||
+                !Number.isFinite(preco) ||
+                preco < 0
+            ) {
+                alert("Preenche corretamente a descrição, unidade e preço.");
+                return;
+            }
+
+            try {
+
+                if (!utilizadorNuvemId) {
+                    throw new Error("Não foi possível identificar o utilizador.");
+                }
+
+                const custo = Number(
+                    document.getElementById("bibliotecaCusto").value || 0
+                );
+
+                const dadosTrabalho = {
+                    descricao: descricao,
+                    unidade: unidade,
+                    custo_unitario: custo,
+                    preco_unitario: preco,
+                    taxa_iva: taxa
+                };
+
+                let resultado;
+
+                if (idTrabalhoEmEdicao !== null) {
+
+                    resultado = await supabaseDados
+                        .from("orcafacil_biblioteca")
+                        .update(dadosTrabalho)
+                        .eq("id", idTrabalhoEmEdicao)
+                        .eq("user_id", utilizadorNuvemId);
+
+                } else {
+
+                    resultado = await supabaseDados
+                        .from("orcafacil_biblioteca")
+                        .insert({
+                            ...dadosTrabalho,
+                            user_id: utilizadorNuvemId
+                        });
+                }
+
+                if (resultado.error) throw resultado.error;
+
+                const estavaEmEdicao = idTrabalhoEmEdicao !== null;
+
+                cancelarEdicaoBiblioteca();
+
+                await atualizarBiblioteca();
+
+                alert(
+                    estavaEmEdicao
+                        ? "Trabalho atualizado com sucesso!"
+                        : "Trabalho guardado com sucesso!"
+                );
+            } catch (erro) {
+
+                console.error("Erro ao guardar trabalho:", erro);
+
+                alert("Não foi possível guardar o trabalho: " + erro.message);
+            }
+        });
+    }
 
 
     // Fim da aplicação

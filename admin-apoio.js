@@ -65,10 +65,17 @@
         return elemento;
     }
 
+
     function mostrarLogin() {
-        login.hidden = false;
-        painel.hidden = true;
+        if (login) {
+            login.hidden = false;
+        }
+
+        if (painel) {
+            painel.hidden = true;
+        }
     }
+
 
     function mostrarPainel() {
         login.hidden = true;
@@ -431,6 +438,11 @@
     }
 
     async function verificarAdministrador() {
+        
+        // Só executar na página de administração
+        if (!login || !painel || !formulario || !mensagemLogin) {
+            return;
+        }
         mostrarLogin();
 
         const { data: sessaoDados, error: erroSessao } =
@@ -463,46 +475,62 @@
         ativarNotificacoes();
     }
 
-    formulario.addEventListener("submit", async (event) => {
-        event.preventDefault();
 
-        const botao = formulario.querySelector('button[type="submit"]');
+    if (formulario) {
 
-        botao.disabled = true;
-        botao.textContent = "A autenticar...";
-        mensagemLogin.textContent = "";
+        formulario.addEventListener("submit", async (event) => {
+            event.preventDefault();
 
-        try {
-            const { error } = await adminSupabase.auth.signInWithPassword({
-                email: email.value.trim(),
-                password: password.value
-            });
+            const botao = formulario.querySelector('button[type="submit"]');
 
-            if (error) {
-                throw error;
+            botao.disabled = true;
+            botao.textContent = "A autenticar...";
+            mensagemLogin.textContent = "";
+
+            try {
+                const { error } = await adminSupabase.auth.signInWithPassword({
+                    email: email.value.trim(),
+                    password: password.value
+                });
+
+                if (error) {
+                    throw error;
+                }
+
+                await verificarAdministrador();
+
+            } catch (error) {
+                console.error("Erro de autenticação:", error);
+                mensagemLogin.textContent =
+                    "Email ou palavra-passe inválidos.";
+            } finally {
+                botao.disabled = false;
+                botao.textContent = "Entrar na administração";
+                password.value = "";
+            }
+        });
+
+    }
+
+
+
+    if (botaoSair) {
+
+        botaoSair.addEventListener("click", async () => {
+            await desativarNotificacoes();
+            await adminSupabase.auth.signOut();
+
+            mostrarLogin();
+
+            if (formulario) {
+                formulario.reset();
             }
 
-            await verificarAdministrador();
+            mensagemLogin.textContent = "Sessão terminada.";
+        });
 
-        } catch (error) {
-            console.error("Erro de autenticação:", error);
-            mensagemLogin.textContent =
-                "Email ou palavra-passe inválidos.";
-        } finally {
-            botao.disabled = false;
-            botao.textContent = "Entrar na administração";
-            password.value = "";
-        }
-    });
+    }
 
-    botaoSair.addEventListener("click", async () => {
-        await desativarNotificacoes();
-        await adminSupabase.auth.signOut();
-
-        mostrarLogin();
-        formulario.reset();
-        mensagemLogin.textContent = "Sessão terminada.";
-    });
 
     verificarAdministrador();
 })();

@@ -1,4 +1,3 @@
-
 /* ==========================================
    ORÇAFÁCIL — DESIGN PROFISSIONAL
    ========================================== */
@@ -271,7 +270,7 @@ body {
     margin-bottom: 13px;
 }
 
-.titulo-comercial > p:last-child {
+.titulo-comercial>p:last-child {
     color: var(--cinzento);
 }
 
@@ -386,7 +385,7 @@ main#areaAplicacao {
     margin-bottom: 12px;
 }
 
-.intro > p:last-child {
+.intro>p:last-child {
     color: var(--cinzento);
     font-size: 15px;
 }
@@ -418,7 +417,7 @@ main#areaAplicacao {
     margin-bottom: 17px;
 }
 
-.painel > p {
+.painel>p {
     color: var(--cinzento);
 }
 
@@ -531,9 +530,10 @@ textarea {
    LINHAS DE TRABALHO
    ========================================== */
 
+
 .linha-trabalho {
     display: grid;
-    grid-template-columns: minmax(180px, 2.5fr) 0.9fr 1.1fr 0.8fr 40px;
+    grid-template-columns: minmax(180px, 2.5fr) 0.8fr 0.8fr 1fr 1fr 1fr 40px;
     align-items: end;
     gap: 13px;
     padding: 18px;
@@ -571,6 +571,26 @@ textarea {
     background: var(--azul-claro);
     border: 1px solid #dbeafe;
     border-radius: 12px;
+}
+
+.totais-internos {
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #64748b;
+}
+
+.totais-internos h3 {
+    margin-top: 0;
+    margin-bottom: 18px;
+    font-size: 17px;
+    color: #334155;
+}
+
+.totais-internos .nota-interna {
+    margin-top: 15px;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.5;
 }
 
 .totais p {
@@ -742,8 +762,8 @@ button:disabled {
     overflow-x: auto;
 }
 
-#listaOrcamentos > *,
-#listaClientes > * {
+#listaOrcamentos>*,
+#listaClientes>* {
     margin-bottom: 10px;
 }
 
@@ -1034,6 +1054,7 @@ footer {
    ========================================== */
 
 @media (prefers-reduced-motion: reduce) {
+
     *,
     *::before,
     *::after {
@@ -1065,7 +1086,7 @@ footer {
     flex-direction: column;
     gap: 8px;
     z-index: 100;
-    box-shadow: 3px 0 12px rgba(0,0,0,0.08);
+    box-shadow: 3px 0 12px rgba(0, 0, 0, 0.08);
 }
 
 .nav-titulo {
@@ -1091,7 +1112,7 @@ footer {
 }
 
 .nav-item:hover {
-    background: rgba(255,255,255,0.12);
+    background: rgba(255, 255, 255, 0.12);
     color: white;
 }
 
@@ -1186,7 +1207,7 @@ html {
         padding: 13px 10px;
     }
 
-    .navegacao-lateral .nav-item > span:not(.nav-icone) {
+    .navegacao-lateral .nav-item>span:not(.nav-icone) {
         max-width: 0;
         opacity: 0;
         overflow: hidden;
@@ -1207,7 +1228,7 @@ html {
         gap: 13px;
     }
 
-    .navegacao-lateral:hover .nav-item > span:not(.nav-icone) {
+    .navegacao-lateral:hover .nav-item>span:not(.nav-icone) {
         max-width: 160px;
         opacity: 1;
     }
@@ -1220,7 +1241,7 @@ html {
 
 @media (max-width: 850px) {
 
-    .navegacao-lateral .nav-item > span:not(.nav-icone) {
+    .navegacao-lateral .nav-item>span:not(.nav-icone) {
         max-width: none;
         opacity: 1;
     }
@@ -1230,24 +1251,24 @@ html {
    ORÇAFÁCIL — PAINEL MODERNO AZUL
    ========================================== */
 
-#areaTrabalho > .intro {
+#areaTrabalho>.intro {
     padding: 12px 4px 22px;
     margin-bottom: 18px;
 }
 
-#areaTrabalho > .intro h1 {
+#areaTrabalho>.intro h1 {
     font-size: 32px;
     letter-spacing: -1px;
     margin-bottom: 8px;
 }
 
-#areaTrabalho > .intro > p:last-child {
+#areaTrabalho>.intro>p:last-child {
     font-size: 15px;
     color: #718096;
 }
 
 /* Cartão principal de atalhos */
-#areaTrabalho > .intro + .painel {
+#areaTrabalho>.intro+.painel {
     background: #ffffff;
     border: 1px solid #e1e8f2;
     border-radius: 14px;
@@ -1255,7 +1276,7 @@ html {
     box-shadow: 0 4px 16px rgba(25, 55, 95, 0.045);
 }
 
-#areaTrabalho > .intro + .painel .acoes {
+#areaTrabalho>.intro+.painel .acoes {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 15px;
@@ -1263,7 +1284,7 @@ html {
 }
 
 /* Cartões dos botões */
-#areaTrabalho > .intro + .painel .acoes button {
+#areaTrabalho>.intro+.painel .acoes button {
     min-height: 112px;
     display: flex;
     flex-direction: column;
@@ -1280,7 +1301,7 @@ html {
     transition: 0.2s ease;
 }
 
-#areaTrabalho > .intro + .painel .acoes button::before {
+#areaTrabalho>.intro+.painel .acoes button::before {
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1293,27 +1314,27 @@ html {
     font-weight: 400;
 }
 
-#areaTrabalho > .intro + .painel #novoOrcamento::before {
+#areaTrabalho>.intro+.painel #novoOrcamento::before {
     content: "+";
 }
 
-#areaTrabalho > .intro + .painel #abrirClientes::before {
+#areaTrabalho>.intro+.painel #abrirClientes::before {
     content: "♙";
 }
 
-#areaTrabalho > .intro + .painel #abrirHistorico::before {
+#areaTrabalho>.intro+.painel #abrirHistorico::before {
     content: "◷";
 }
 
-#areaTrabalho > .intro + .painel #exportarBackup::before {
+#areaTrabalho>.intro+.painel #exportarBackup::before {
     content: "↓";
 }
 
-#areaTrabalho > .intro + .painel #importarBackup::before {
+#areaTrabalho>.intro+.painel #importarBackup::before {
     content: "↑";
 }
 
-#areaTrabalho > .intro + .painel .acoes button:hover {
+#areaTrabalho>.intro+.painel .acoes button:hover {
     background: #edf4ff;
     border-color: #a9c6ef;
     transform: translateY(-2px);
@@ -1321,43 +1342,44 @@ html {
 }
 
 /* Destaque para criar orçamento */
-#areaTrabalho > .intro + .painel #novoOrcamento {
+#areaTrabalho>.intro+.painel #novoOrcamento {
     background: #174ea6;
     color: #ffffff;
     border-color: #174ea6;
 }
 
-#areaTrabalho > .intro + .painel #novoOrcamento::before {
-    background: rgba(255,255,255,0.17);
+#areaTrabalho>.intro+.painel #novoOrcamento::before {
+    background: rgba(255, 255, 255, 0.17);
     color: #ffffff;
 }
 
-#areaTrabalho > .intro + .painel #novoOrcamento:hover {
+#areaTrabalho>.intro+.painel #novoOrcamento:hover {
     background: #10356f;
 }
 
 /* Telemóveis e tablets */
 @media (max-width: 750px) {
-    #areaTrabalho > .intro + .painel .acoes {
+    #areaTrabalho>.intro+.painel .acoes {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
 @media (max-width: 480px) {
-    #areaTrabalho > .intro + .painel {
+    #areaTrabalho>.intro+.painel {
         padding: 16px;
     }
 
-    #areaTrabalho > .intro + .painel .acoes {
+    #areaTrabalho>.intro+.painel .acoes {
         grid-template-columns: 1fr;
     }
 
-    #areaTrabalho > .intro + .painel .acoes button {
+    #areaTrabalho>.intro+.painel .acoes button {
         min-height: 75px;
         flex-direction: row;
         align-items: center;
     }
 }
+
 /* RESUMO DOS PEDIDOS DE APOIO */
 
 .resumo-pedidos {
@@ -1392,6 +1414,7 @@ html {
         grid-template-columns: 1fr;
     }
 }
+
 /* HISTÓRICO DAS CONVERSAS */
 
 .historico-conversa {
@@ -1437,4 +1460,63 @@ html {
 .mensagem-historico small {
     color: #64748b;
     font-size: 11px;
+}
+
+/* BIBLIOTECA DE TRABALHOS */
+
+.modal-biblioteca {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 25, 45, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.modal-biblioteca[hidden] {
+    display: none;
+}
+
+.conteudo-biblioteca {
+    background: #ffffff;
+    width: 100%;
+    max-width: 650px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 25px;
+    border-radius: 14px;
+    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+}
+
+.conteudo-biblioteca label {
+    display: block;
+    margin: 14px 0;
+}
+
+.conteudo-biblioteca input,
+.conteudo-biblioteca select {
+    width: 100%;
+    margin-top: 6px;
+}
+
+.conteudo-biblioteca hr {
+    margin: 25px 0;
+    border: 0;
+    border-top: 1px solid var(--borda);
+}
+
+.conteudo-biblioteca h3 {
+    margin-bottom: 15px;
+}
+
+@media (max-width: 600px) {
+    .conteudo-biblioteca {
+        padding: 18px;
+    }
+
+    .titulo-linha {
+        flex-wrap: wrap;
+    }
 }

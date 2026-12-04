@@ -215,12 +215,12 @@
 
             <a href="#areaTrabalho" class="nav-item ativo" data-seccao="painel">
                 <span class="nav-icone">⌂</span>
-                <span>Painel</span>
+                <span>Painel de Rentabilidade</span>
             </a>
 
-            <a href="#formOrcamento" class="nav-item" data-seccao="orcamentos">
-                <span class="nav-icone">▤</span>
-                <span>Orçamentos</span>
+            <a href="#formOrcamento" class="nav-item" data-seccao="novo">
+                <span class="nav-icone">＋</span>
+                <span>Novo orçamento</span>
             </a>
 
             <a href="#gestaoClientes" class="nav-item" data-seccao="clientes">
@@ -271,6 +271,97 @@
         </section>
 
         <div id="areaTrabalho">
+
+            <!-- PAINEL DE RENTABILIDADE -->
+            <section id="painelRentabilidade" class="painel">
+                <div class="titulo-linha">
+                    <div>
+                        <p class="etiqueta">ANÁLISE DO NEGÓCIO</p>
+                        <h2>Painel de rentabilidade</h2>
+                        <p>Acompanha as vendas, os custos e os lucros dos teus trabalhos.</p>
+                        <div class="filtro-rentabilidade">
+                            <label for="rentPeriodo">Período de análise:</label>
+                            <select id="rentPeriodo">
+                                <option value="0">Todo o histórico</option>
+                                <option value="3">Últimos 3 meses</option>
+                                <option value="6">Últimos 6 meses</option>
+                                <option value="12">Últimos 12 meses</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grelha indicadores-rentabilidade">
+
+                    <article class="cartao-indicador">
+                        <h3>Vendas contratadas</h3>
+                        <strong id="rentVendas">0,00 €</strong>
+                        <p>Orçamentos aceites, sem IVA</p>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Custos previstos</h3>
+                        <strong id="rentCustos">0,00 €</strong>
+                        <p>Trabalhos aceites</p>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Lucro bruto previsto</h3>
+                        <strong id="rentLucro">0,00 €</strong>
+                        <p>Vendas menos custos</p>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Margem média</h3>
+                        <strong id="rentMargem">0,0%</strong>
+                        <p>Sobre as vendas aceites</p>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Taxa de aprovação</h3>
+                        <strong id="rentAprovacao">0,0%</strong>
+                        <p>Propostas aceites face às decididas</p>
+                    </article>
+
+                </div>
+
+                <div class="grelha">
+
+                    <article class="cartao-indicador">
+                        <h3>Orçamentos pendentes</h3>
+                        <strong id="rentPendentes">0</strong>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Orçamentos aceites</h3>
+                        <strong id="rentAceites">0</strong>
+                    </article>
+
+                    <article class="cartao-indicador">
+                        <h3>Orçamentos recusados</h3>
+                        <strong id="rentRecusados">0</strong>
+                    </article>
+
+                </div>
+
+                <h3>Trabalhos mais rentáveis</h3>
+
+                <div id="rentMaisRentaveis">
+                    <p>Ainda não existem dados para apresentar.</p>
+                </div>
+
+                <hr>
+
+                <h3>Evolução mensal da rentabilidade</h3>
+
+                <div id="rentEvolucaoMensal">
+                    <p>Ainda não existem dados para apresentar.</p>
+                </div>
+                <div id="rentGraficoMensal" class="grafico-rentabilidade">
+                </div>
+
+            </section>
+
 
             <!-- APRESENTAÇÃO -->
             <section class="intro">
@@ -497,15 +588,22 @@
                 </section>
 
                 <!-- TRABALHOS E MATERIAIS -->
+
                 <section class="painel">
 
                     <div class="titulo-linha">
 
                         <h2>3. Trabalhos e materiais</h2>
 
-                        <button type="button" id="adicionar" class="secundario">
-                            + Adicionar linha
-                        </button>
+                        <div>
+                            <button type="button" id="abrirBiblioteca" class="secundario">
+                                Biblioteca de trabalhos
+                            </button>
+
+                            <button type="button" id="adicionar" class="secundario">
+                                + Adicionar linha
+                            </button>
+                        </div>
 
                     </div>
 
@@ -524,8 +622,18 @@
                             </label>
 
                             <label>
+                                Unidade
+                                <input class="unidade" type="text" value="un." required>
+                            </label>
+
+                            <label>
                                 Preço unit. (€)
                                 <input class="preco-unit" type="number" min="0" step="0.01" value="100" required>
+                            </label>
+
+                            <label>
+                                Custo unit. (€)
+                                <input class="custo-unit" type="number" min="0" step="0.01" value="0">
                             </label>
 
                             <label>
@@ -546,7 +654,6 @@
 
                     </div>
 
-                    <!-- TOTAIS -->
                     <div class="totais">
 
                         <p>
@@ -565,8 +672,90 @@
                         </p>
 
                     </div>
+                    <div class="totais totais-internos">
+
+                        <h3>Resumo interno — confidencial</h3>
+
+                        <p>
+                            Custo total
+                            <strong id="custoTotal">0,00 €</strong>
+                        </p>
+
+                        <p>
+                            Lucro bruto
+                            <strong id="lucroBruto">0,00 €</strong>
+                        </p>
+
+                        <p>
+                            Margem de lucro
+                            <strong id="margemLucro">0,0%</strong>
+                        </p>
+
+                        <p class="nota-interna">
+                            Informação exclusivamente interna. Não aparece no PDF do cliente.
+                        </p>
+
+                    </div>
 
                 </section>
+
+                <div id="modalBiblioteca" class="modal-biblioteca" hidden>
+
+                    <div class="conteudo-biblioteca">
+
+                        <div class="titulo-linha">
+                            <h2>Biblioteca de trabalhos</h2>
+
+                            <button type="button" id="fecharBiblioteca" class="remover">
+                                ×
+                            </button>
+                        </div>
+
+                        <input type="text" id="pesquisaBiblioteca" placeholder="Pesquisar trabalhos...">
+
+                        <div id="listaBiblioteca">
+                            <p>A carregar biblioteca...</p>
+                        </div>
+
+                        <hr>
+
+                        <h3>Adicionar trabalho à biblioteca</h3>
+
+                        <label>
+                            Descrição
+                            <input type="text" id="bibliotecaDescricao">
+                        </label>
+
+                        <label>
+                            Unidade
+                            <input type="text" id="bibliotecaUnidade" value="un.">
+                        </label>
+                        <label>
+                            Custo unitário (€)
+                            <input type="number" id="bibliotecaCusto" min="0" step="0.01" value="0">
+                        </label>
+                        <label>
+                            Preço unitário (€)
+                            <input type="number" id="bibliotecaPreco" min="0" step="0.01">
+                        </label>
+
+                        <label>
+                            IVA
+                            <select id="bibliotecaIVA">
+                                <option value="23">23%</option>
+                                <option value="13">13%</option>
+                                <option value="6">6%</option>
+                                <option value="0">0%</option>
+                            </select>
+                        </label>
+
+                        <button type="button" id="guardarBiblioteca">
+                            Guardar trabalho
+                        </button>
+
+                    </div>
+
+                </div>
 
                 <!-- CONDIÇÕES -->
                 <section class="painel">
@@ -611,7 +800,7 @@
             os documentos fiscais legalmente exigidos.
         </p>
         </div>
-        
+
         <!-- PAINEL DE ADMINISTRAÇÃO DO APOIO -->
         <section id="painelAdminApoio" class="area-apoio" hidden>
             <h2>Gestão de pedidos de apoio</h2>
@@ -663,6 +852,39 @@
 
     </div>
 
+    <!-- JANELA DE ENVIO DO LINK DE APROVAÇÃO -->
+
+    <div id="janelaAprovacao" class="modal-email" hidden>
+        <div class="conteudo-modal-email">
+
+            <h2>Enviar link de aprovação</h2>
+
+            <p>
+                Escolhe como pretendes enviar o link ao cliente.
+            </p>
+
+            <div class="acoes-modal-email">
+
+                <button type="button" id="copiarLinkAprovacao" class="secundario">
+                    Copiar link
+                </button>
+
+                <button type="button" id="emailLinkAprovacao" class="principal">
+                    Enviar por email
+                </button>
+
+                <button type="button" id="whatsappLinkAprovacao" class="principal">
+                    Enviar por WhatsApp
+                </button>
+
+                <button type="button" id="fecharJanelaAprovacao" class="secundario">
+                    Fechar
+                </button>
+
+            </div>
+
+        </div>
+    </div>
 
     <!-- BIBLIOTECA PDF -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
