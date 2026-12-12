@@ -1520,3 +1520,1191 @@ html {
         flex-wrap: wrap;
     }
 }
+
+/* Tabela de trabalhos da Gestão de Obras */
+
+.tabela-trabalhos-obra {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    margin-top: 20px;
+    margin-bottom: 25px;
+    min-width: 850px;
+}
+
+.tabela-trabalhos-obra th,
+.tabela-trabalhos-obra td {
+    padding: 14px 16px;
+    text-align: left;
+    border-bottom: 1px solid #e2e8f0;
+    line-height: 1.6;
+    white-space: nowrap;
+}
+
+.tabela-trabalhos-obra th {
+    background: #f1f5f9;
+    font-weight: 600;
+}
+
+.tabela-trabalhos-obra td:first-child {
+    white-space: normal;
+    min-width: 180px;
+}
+
+.tabela-trabalhos-obra tbody tr:hover {
+    background: #f8fafc;
+}
+/* =========================================
+   CARTÕES DO PAINEL DE RENTABILIDADE
+========================================= */
+
+.indicadores-rentabilidade {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 22px 0 28px;
+}
+
+.indicadores-rentabilidade .cartao-indicador {
+    position: relative;
+    padding: 24px 22px;
+    min-height: 145px;
+    background: #ffffff;
+    border: 1px solid #e8edf3;
+    border-radius: 14px;
+    box-shadow: 0 3px 12px rgba(20, 45, 75, 0.045);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.indicadores-rentabilidade .cartao-indicador:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(20, 45, 75, 0.09);
+}
+
+.indicadores-rentabilidade .indicador-legenda {
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.7px;
+}
+
+.indicadores-rentabilidade .cartao-indicador strong {
+    color: #172b4d;
+    font-size: 27px;
+    font-weight: 750;
+    line-height: 1.2;
+    letter-spacing: -0.7px;
+}
+
+.indicadores-rentabilidade .cartao-indicador p {
+    margin: 0;
+    color: #8491a3;
+    font-size: 12px;
+}
+
+/* Cores discretas por indicador */
+
+.indicadores-rentabilidade .indicador-vendas {
+    border-top: 3px solid #3978c5;
+}
+
+.indicadores-rentabilidade .indicador-lucro {
+    border-top: 3px solid #16a36a;
+}
+
+.indicadores-rentabilidade .indicador-lucro strong {
+    color: #16865b;
+}
+
+.indicadores-rentabilidade .indicador-custos {
+    border-top: 3px solid #e5a13b;
+}
+
+.indicadores-rentabilidade .indicador-margem {
+    border-top: 3px solid #8064c7;
+}
+
+/* Tablets */
+
+@media (max-width: 900px) {
+    .indicadores-rentabilidade {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Telemóveis */
+
+@media (max-width: 520px) {
+    .indicadores-rentabilidade {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .indicadores-rentabilidade .cartao-indicador {
+        min-height: 120px;
+        padding: 20px;
+    }
+
+    .indicadores-rentabilidade .cartao-indicador strong {
+        font-size: 24px;
+    }
+}
+/* =========================================
+   ELEMENTOS RECOLHÍVEIS - RENTABILIDADE
+========================================= */
+
+.detalhes-rentabilidade {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 24px;
+}
+
+.detalhe-rentabilidade {
+    background: #ffffff;
+    border: 1px solid #dce5ef;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(20, 45, 75, 0.035);
+}
+
+/* Cabeçalho clicável */
+
+.detalhe-rentabilidade summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 18px 22px;
+    background: #f3f7fc;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    font-size: 15px;
+    font-weight: 700;
+    color: #233b5b;
+    transition: background 0.2s ease;
+}
+
+.detalhe-rentabilidade summary::-webkit-details-marker {
+    display: none;
+}
+
+.detalhe-rentabilidade summary::after {
+    content: "+";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: #e1eaf5;
+    color: #2865a5;
+    font-size: 22px;
+    font-weight: 500;
+}
+
+.detalhe-rentabilidade summary:hover {
+    background: #eaf1f9;
+}
+
+/* Quando está aberto */
+
+.detalhe-rentabilidade[open] summary {
+    background: #eaf2fb;
+    border-bottom: 1px solid #dce5ef;
+}
+
+.detalhe-rentabilidade[open] summary::after {
+    content: "−";
+    background: #2865a5;
+    color: #ffffff;
+}
+
+/* Conteúdo interior */
+
+.conteudo-detalhe-rentabilidade {
+    padding: 22px;
+    background: #ffffff;
+}
+
+/* Telemóveis */
+
+@media (max-width: 600px) {
+    .detalhe-rentabilidade summary {
+        padding: 15px;
+        font-size: 14px;
+    }
+
+    .conteudo-detalhe-rentabilidade {
+        padding: 15px;
+    }
+}
+/* =========================================
+   RENTABILIDADE DAS OBRAS
+========================================= */
+
+#rentabilidadeObrasDashboard {
+    margin-top: 28px;
+    padding: 24px;
+    background: #f7f9fc;
+    border: 1px solid #e5eaf1;
+    border-radius: 16px;
+}
+
+#rentabilidadeObrasDashboard > h3 {
+    margin: 0 0 8px;
+    color: #1d3555;
+    font-size: 20px;
+}
+
+#rentabilidadeObrasDashboard > p {
+    color: #718096;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px;
+    background: #ffffff;
+    border: 1px solid #e3eaf2;
+    border-radius: 13px;
+    box-shadow: 0 3px 10px rgba(20, 45, 75, 0.04);
+    min-width: 0;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade h4 {
+    margin: 0 0 8px;
+    color: #294766;
+    font-size: 15px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #edf1f5;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade p {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    padding: 7px 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade p:nth-last-child(-n+2) {
+    color: #1d3555;
+    font-weight: 650;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade:nth-of-type(1) {
+    border-top: 4px solid #3978c5;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade:nth-of-type(2) {
+    border-top: 4px solid #16a36a;
+}
+
+#rentabilidadeObrasDashboard .linha-rentabilidade:nth-of-type(3) {
+    border-top: 4px solid #8064c7;
+}
+
+#rentabilidadeObrasDashboard > p:last-child {
+    margin-top: 18px;
+    padding: 12px 15px;
+    background: #edf3fa;
+    border-radius: 9px;
+    font-size: 12px;
+}
+
+/* Organização dos três cartões */
+
+#rentabilidadeObrasDashboard {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+#rentabilidadeObrasDashboard > h3,
+#rentabilidadeObrasDashboard > p {
+    grid-column: 1 / -1;
+}
+
+@media (max-width: 850px) {
+    #rentabilidadeObrasDashboard {
+        grid-template-columns: 1fr;
+    }
+}
+/* RESUMO DE CUSTOS REAIS POR CATEGORIA */
+
+.resumo-custos-categorias {
+    margin-top: 20px;
+    padding: 18px;
+    background: #f4f7fb;
+    border: 1px solid #dce5f0;
+    border-radius: 12px;
+}
+
+.resumo-custos-categorias h4 {
+    margin: 0 0 14px;
+    color: #1e3a5f;
+    font-size: 16px;
+}
+
+.linha-resumo-categoria {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 12px;
+    margin-bottom: 7px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 8px;
+}
+
+.linha-resumo-categoria span {
+    color: #475569;
+    font-size: 14px;
+}
+
+.linha-resumo-categoria strong {
+    color: #1e40af;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+    .resumo-custos-categorias {
+        padding: 13px;
+    }
+
+    .linha-resumo-categoria {
+        padding: 10px;
+    }
+}
+/* Gestão de Pagamentos por Obra */
+
+#resumoPagamentosObra {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+#resumoPagamentosObra .indicador-pagamento-obra {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+}
+
+.barra-progresso-pagamento {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    margin-top: 5px;
+}
+
+.barra-progresso-pagamento-preenchimento {
+    height: 100%;
+    background: #16a34a;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+#resumoPagamentosObra p {
+    margin: 5px 0;
+}
+
+@media (max-width: 700px) {
+    #resumoPagamentosObra {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Barra de progresso das tarefas */
+
+.barra-progresso-tarefa {
+    width: 100%;
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 10px 0 15px;
+}
+
+.barra-progresso-tarefa-preenchimento {
+    height: 100%;
+    background: #16a34a;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+/* Progresso global da obra */
+
+.painel-progresso-global {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    margin: 20px 0;
+}
+
+.painel-progresso-global h3 {
+    margin-top: 0;
+}
+
+.valor-progresso-global {
+    font-size: 30px;
+    font-weight: bold;
+    color: #15803d;
+    margin: 10px 0;
+}
+
+.painel-progresso-global p {
+    color: #64748b;
+    margin-bottom: 0;
+}
+
+/* Cronograma visual das obras */
+
+.cronograma-obra {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px;
+    margin: 15px 0 25px;
+    overflow-x: auto;
+}
+
+.linha-cronograma {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) minmax(150px, 1fr) minmax(180px, 2fr);
+    gap: 12px;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #e2e8f0;
+    min-width: 550px;
+}
+
+.linha-cronograma:last-child {
+    border-bottom: none;
+}
+
+.nome-tarefa-cronograma {
+    font-weight: 600;
+    color: #1e293b;
+}
+
+.datas-tarefa-cronograma {
+    font-size: 13px;
+    color: #64748b;
+}
+
+.faixa-cronograma {
+    position: relative;
+    height: 28px;
+    background: #e2e8f0;
+    border-radius: 7px;
+    overflow: hidden;
+}
+
+.barra-cronograma {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 11px;
+    font-weight: bold;
+    min-width: 28px;
+    overflow: hidden;
+}
+
+.cronograma-concluido {
+    background: #16a34a;
+}
+
+.cronograma-em-curso {
+    background: #2563eb;
+}
+
+.cronograma-por-iniciar {
+    background: #94a3b8;
+}
+
+@media (max-width: 650px) {
+    .cronograma-obra {
+        padding: 12px;
+    }
+}
+
+/* Identificação de tarefas atrasadas */
+
+.cronograma-atrasado {
+    background: #dc2626;
+}
+
+/* Linha vertical do dia atual */
+
+.faixa-cronograma {
+    position: relative;
+}
+
+.linha-hoje-cronograma {
+    position: absolute;
+    top: -5px;
+    bottom: -5px;
+    width: 3px;
+    background: #dc2626;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.linha-hoje-cronograma::before {
+    content: "HOJE";
+    position: absolute;
+    top: -19px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #dc2626;
+    color: white;
+    font-size: 9px;
+    font-weight: bold;
+    padding: 2px 5px;
+    border-radius: 3px;
+}
+
+/* Identificação de tarefas bloqueadas no cronograma */
+
+.barra-cronograma.cronograma-bloqueado {
+    background: repeating-linear-gradient(
+        135deg,
+        #dc2626,
+        #dc2626 8px,
+        #991b1b 8px,
+        #991b1b 16px
+    );
+    border: 2px solid #7f1d1d;
+    box-sizing: border-box;
+}
+
+/* Calendário mensal de obras */
+
+.calendario-mensal-obras {
+    margin: 15px 0 25px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 15px;
+}
+
+.cabecalho-calendario {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 15px;
+    flex-wrap: wrap;
+}
+
+.cabecalho-calendario h3 {
+    margin: 0;
+    text-transform: capitalize;
+}
+
+.navegacao-calendario {
+    display: flex;
+    gap: 8px;
+}
+
+.grelha-calendario {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    border-top: 1px solid #e2e8f0;
+    border-left: 1px solid #e2e8f0;
+}
+
+.dia-semana-calendario {
+    padding: 10px 4px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+    background: #f1f5f9;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.celula-calendario {
+    min-height: 115px;
+    padding: 6px;
+    background: #ffffff;
+    border-right: 1px solid #e2e8f0;
+    border-bottom: 1px solid #e2e8f0;
+    min-width: 0;
+}
+
+.celula-calendario.outro-mes {
+    background: #f8fafc;
+}
+
+.numero-dia-calendario {
+    font-weight: 700;
+    margin-bottom: 7px;
+    color: #334155;
+}
+
+.dia-atual-calendario .numero-dia-calendario {
+    background: #2563eb;
+    color: white;
+    width: 27px;
+    height: 27px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    border-radius: 50%;
+}
+
+.tarefa-calendario {
+    display: block;
+    width: 100%;
+    border: none;
+    border-radius: 5px;
+    padding: 5px;
+    margin-bottom: 4px;
+    text-align: left;
+    font-size: 11px;
+    cursor: pointer;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: white;
+}
+
+.tarefa-calendario-concluida {
+    background: #16a34a;
+}
+
+.tarefa-calendario-em-curso {
+    background: #2563eb;
+}
+
+.tarefa-calendario-por-iniciar {
+    background: #64748b;
+}
+
+.tarefa-calendario-atrasada {
+    background: #dc2626;
+}
+
+.tarefa-calendario-bloqueada {
+    background: repeating-linear-gradient(
+        135deg,
+        #dc2626,
+        #dc2626 5px,
+        #991b1b 5px,
+        #991b1b 10px
+    );
+}
+
+@media (max-width: 700px) {
+    .calendario-mensal-obras {
+        padding: 6px;
+        overflow-x: auto;
+    }
+
+    .grelha-calendario {
+        min-width: 650px;
+    }
+
+    .celula-calendario {
+        min-height: 90px;
+    }
+}
+
+/* Calendário mensal - dimensão equilibrada */
+
+.calendario-mensal-obras {
+    padding: 14px;
+    margin: 15px 0 22px;
+}
+
+.cabecalho-calendario {
+    margin-bottom: 12px;
+}
+
+.cabecalho-calendario h3 {
+    font-size: 19px;
+}
+
+.dia-semana-calendario {
+    padding: 9px 4px;
+    font-size: 13px;
+}
+
+.celula-calendario {
+    min-height: 95px;
+    height: 95px;
+    padding: 6px;
+    overflow-y: auto;
+}
+
+.numero-dia-calendario {
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.tarefa-calendario {
+    padding: 5px;
+    margin-bottom: 3px;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+@media (max-width: 700px) {
+    .grelha-calendario {
+        min-width: 600px;
+    }
+
+    .celula-calendario {
+        min-height: 80px;
+        height: 80px;
+    }
+}
+/* =====================================
+   ORÇAFÁCIL INTELLIGENCE
+===================================== */
+
+#painelIntelligence {
+    padding: 28px;
+}
+
+#painelIntelligence .intro {
+    margin-bottom: 30px;
+}
+
+.cartao-intelligence {
+    background: linear-gradient(135deg, #ffffff, #f1f5ff);
+    border: 1px solid #dce5f5;
+    border-radius: 16px;
+    padding: 30px;
+    max-width: 900px;
+    box-shadow: 0 8px 25px rgba(30, 60, 110, 0.06);
+}
+
+.cartao-intelligence h3 {
+    font-size: 22px;
+    color: #173b70;
+    margin-bottom: 12px;
+}
+
+.cartao-intelligence p {
+    color: #526174;
+    line-height: 1.7;
+}
+
+.intelligence-em-desenvolvimento {
+    margin-top: 24px;
+    padding: 18px;
+    background: #e8f0ff;
+    border-left: 4px solid #3478d4;
+    border-radius: 8px;
+    color: #244d83;
+    font-weight: 600;
+}
+
+/* =====================================
+   ORÇAFÁCIL INTELLIGENCE — CONVERSAÇÃO
+===================================== */
+
+.intelligence-resumo {
+    max-width: 1000px;
+    margin-bottom: 24px;
+    padding: 24px;
+    background: linear-gradient(120deg, #102d50, #24558a);
+    border-radius: 16px;
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.intelligence-resumo h3 {
+    margin: 8px 0;
+    font-size: 21px;
+}
+
+.intelligence-resumo p {
+    margin: 0;
+    color: #dce8f7;
+    line-height: 1.6;
+}
+
+.intelligence-icone {
+    font-size: 28px;
+    color: #a9d2ff;
+}
+
+.intelligence-estado {
+    padding: 8px 13px;
+    border-radius: 20px;
+    background: rgba(255,255,255,0.14);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.intelligence-conversa {
+    max-width: 1000px;
+    background: #ffffff;
+    border: 1px solid #e1e7ef;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 8px 28px rgba(20, 45, 80, 0.06);
+}
+
+.intelligence-conversa-topo {
+    padding: 22px 25px;
+    border-bottom: 1px solid #edf0f5;
+}
+
+.intelligence-conversa-topo h3 {
+    margin: 0 0 6px;
+    color: #193b63;
+}
+
+.intelligence-conversa-topo p {
+    margin: 0;
+    color: #718096;
+    font-size: 14px;
+}
+
+.intelligence-mensagens {
+    min-height: 180px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding: 25px;
+    background: #f8fafc;
+}
+
+.intelligence-mensagem {
+    max-width: 80%;
+    padding: 17px;
+    border-radius: 12px;
+    line-height: 1.6;
+}
+
+.intelligence-mensagem.assistente {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    color: #34445a;
+}
+
+.intelligence-mensagem strong {
+    display: block;
+    margin-bottom: 7px;
+    color: #24558a;
+}
+
+.intelligence-mensagem p {
+    margin: 0;
+}
+
+.intelligence-perguntas {
+    padding: 22px 25px 10px;
+}
+
+.intelligence-perguntas > p {
+    margin: 0 0 12px;
+    color: #8290a3;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.intelligence-sugestao {
+    display: inline-block;
+    margin: 0 7px 9px 0;
+    padding: 10px 14px;
+    border: 1px solid #dce5f0;
+    border-radius: 20px;
+    background: #f8fafc;
+    color: #31577f;
+    cursor: pointer;
+    font-size: 13px;
+    transition: 0.2s;
+}
+
+.intelligence-sugestao:hover {
+    background: #eaf2ff;
+    border-color: #9dbbe0;
+}
+
+.intelligence-escrever {
+    display: flex;
+    gap: 12px;
+    padding: 15px 25px 20px;
+    align-items: stretch;
+}
+
+.intelligence-escrever textarea {
+    flex: 1;
+    min-width: 0;
+    resize: vertical;
+    padding: 14px;
+    border: 1px solid #dce3ec;
+    border-radius: 10px;
+    font: inherit;
+    outline: none;
+}
+
+.intelligence-escrever textarea:focus {
+    border-color: #3979bd;
+    box-shadow: 0 0 0 3px rgba(57, 121, 189, 0.10);
+}
+
+.intelligence-escrever button {
+    padding: 12px 22px;
+    border: none;
+    border-radius: 10px;
+    background: #24558a;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.intelligence-escrever button:hover {
+    background: #173d68;
+}
+
+.intelligence-nota {
+    margin: 0;
+    padding: 0 25px 22px;
+    color: #8793a3;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+@media (max-width: 650px) {
+    .intelligence-escrever {
+        flex-direction: column;
+    }
+
+    .intelligence-escrever button {
+        min-height: 46px;
+    }
+
+    .intelligence-mensagem {
+        max-width: 100%;
+    }
+}
+
+/* =========================================
+   ORÇAFÁCIL INTELLIGENCE — RENTABILIDADE
+   ========================================= */
+
+.intelligence-rentabilidade {
+    margin-top: 28px;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.intelligence-rentabilidade .intelligence-indicadores-topo {
+    margin-bottom: 18px;
+}
+
+.intelligence-rentabilidade h3 {
+    margin: 0 0 6px;
+    color: #172b4d;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.intelligence-rentabilidade p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.intelligence-tabela-container {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.intelligence-tabela {
+    width: 100%;
+    min-width: 650px;
+    border-collapse: collapse;
+    border-spacing: 0;
+    background: #ffffff;
+}
+
+.intelligence-tabela thead {
+    background: #edf3fa;
+}
+
+.intelligence-tabela th {
+    padding: 14px 16px;
+    color: #334155;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid #dbe3ed;
+}
+
+.intelligence-tabela th:first-child {
+    text-align: left;
+}
+
+.intelligence-tabela td {
+    padding: 15px 16px;
+    color: #334155;
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid #edf0f4;
+}
+
+.intelligence-tabela td:first-child {
+    text-align: left;
+    font-weight: 600;
+    color: #1e3a5f;
+}
+
+.intelligence-tabela tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.intelligence-tabela tbody tr:hover {
+    background: #f8fafc;
+}
+
+/* Margens */
+
+.intelligence-tabela td.margem-positiva {
+    color: #15803d;
+    font-weight: 700;
+}
+
+.intelligence-tabela td.margem-reduzida {
+    color: #b45309;
+    font-weight: 700;
+}
+
+.intelligence-tabela td.margem-negativa {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+@media (max-width: 700px) {
+    .intelligence-rentabilidade {
+        padding: 14px;
+    }
+
+    .intelligence-tabela th,
+    .intelligence-tabela td {
+        padding: 12px;
+    }
+}
+
+/* Desvios de custos — Intelligence */
+
+.intelligence-tabela td.desvio-positivo {
+    color: #dc2626;
+    font-weight: 700;
+}
+
+.intelligence-tabela td.desvio-negativo {
+    color: #15803d;
+    font-weight: 700;
+}
+
+/* OrçaFácil Intelligence — Tesouraria mensal */
+
+.intelligence-tesouraria {
+    margin: 28px 0;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e5eaf1;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.intelligence-tesouraria-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin: 20px 0;
+}
+
+.intelligence-tesouraria-resumo > div {
+    padding: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.intelligence-tesouraria-resumo span {
+    display: block;
+    margin-bottom: 8px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.intelligence-tesouraria-resumo strong {
+    color: #172b4d;
+    font-size: 19px;
+    font-weight: 700;
+}
+
+.intelligence-grafico-container {
+    width: 100%;
+    min-height: 280px;
+    overflow: hidden;
+}
+
+#intelligenceGraficoTesouraria {
+    display: block;
+    width: 100%;
+    height: 280px;
+}
+
+.intelligence-sem-data {
+    margin-top: 15px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+@media (max-width: 650px) {
+    .intelligence-tesouraria-resumo {
+        grid-template-columns: 1fr;
+    }
+
+    .intelligence-tesouraria {
+        padding: 14px;
+    }
+}

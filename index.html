@@ -233,6 +233,21 @@
                 <span>Histórico</span>
             </a>
 
+            <a href="#gestaoObras" class="nav-item" data-seccao="obras">
+                <span class="nav-icone">🏗</span>
+                <span>Gestão de Obras</span>
+            </a>
+
+            <a href="#planeamentoObras" class="nav-item" data-seccao="planeamento">
+                <span class="nav-icone">📅</span>
+                <span>Planeamento de Obras</span>
+            </a>
+
+            <a href="#" class="nav-item" data-seccao="intelligence">
+                <span class="nav-icon">✦</span>
+                <span>OrçaFácil Intelligence</span>
+            </a>
+
             <a href="#minhaConta" class="nav-item" data-seccao="conta">
                 <span class="nav-icone">⚙</span>
                 <span>A minha conta</span>
@@ -244,6 +259,7 @@
                 Terminar sessão
             </button>
         </div>
+
 
         <!-- A MINHA CONTA -->
         <section id="minhaConta">
@@ -257,7 +273,9 @@
 
             <p id="fimTrial"></p>
 
-            <p>Subscrição: 14 dias gratuitos e depois 9,90 €/mês.</p>
+            <p id="informacaoPlano">
+                Subscrição: 14 dias gratuitos e depois 9,90 €/mês.
+            </p>
 
             <p id="informacaoPagamento">
                 Ao aderires, introduzes o cartão. No final dos 14 dias,
@@ -270,97 +288,128 @@
 
         </section>
 
+
         <div id="areaTrabalho">
 
             <!-- PAINEL DE RENTABILIDADE -->
-            <section id="painelRentabilidade" class="painel">
-                <div class="titulo-linha">
+
+            <section id="painelRentabilidade" class="painel painel-rentabilidade">
+
+                <!-- CABEÇALHO -->
+                <div class="cabecalho-rentabilidade">
                     <div>
                         <p class="etiqueta">ANÁLISE DO NEGÓCIO</p>
                         <h2>Painel de rentabilidade</h2>
-                        <p>Acompanha as vendas, os custos e os lucros dos teus trabalhos.</p>
-                        <div class="filtro-rentabilidade">
-                            <label for="rentPeriodo">Período de análise:</label>
-                            <select id="rentPeriodo">
-                                <option value="0">Todo o histórico</option>
-                                <option value="3">Últimos 3 meses</option>
-                                <option value="6">Últimos 6 meses</option>
-                                <option value="12">Últimos 12 meses</option>
-                            </select>
-                        </div>
+                        <p>Uma visão geral do desempenho financeiro dos teus trabalhos.</p>
+                    </div>
+
+                    <div class="filtro-rentabilidade">
+                        <label for="rentPeriodo">Período:</label>
+                        <select id="rentPeriodo">
+                            <option value="0">Todo o histórico</option>
+                            <option value="3">Últimos 3 meses</option>
+                            <option value="6">Últimos 6 meses</option>
+                            <option value="12">Últimos 12 meses</option>
+                        </select>
                     </div>
                 </div>
 
+                <!-- INDICADORES PRINCIPAIS -->
                 <div class="grelha indicadores-rentabilidade">
 
-                    <article class="cartao-indicador">
-                        <h3>Vendas contratadas</h3>
+                    <article class="cartao-indicador indicador-vendas">
+                        <span class="indicador-legenda">VENDAS CONTRATADAS</span>
                         <strong id="rentVendas">0,00 €</strong>
                         <p>Orçamentos aceites, sem IVA</p>
                     </article>
 
-                    <article class="cartao-indicador">
-                        <h3>Custos previstos</h3>
-                        <strong id="rentCustos">0,00 €</strong>
-                        <p>Trabalhos aceites</p>
-                    </article>
-
-                    <article class="cartao-indicador">
-                        <h3>Lucro bruto previsto</h3>
+                    <article class="cartao-indicador indicador-lucro">
+                        <span class="indicador-legenda">LUCRO BRUTO PREVISTO</span>
                         <strong id="rentLucro">0,00 €</strong>
                         <p>Vendas menos custos</p>
                     </article>
 
-                    <article class="cartao-indicador">
-                        <h3>Margem média</h3>
+                    <article class="cartao-indicador indicador-custos">
+                        <span class="indicador-legenda">CUSTOS PREVISTOS</span>
+                        <strong id="rentCustos">0,00 €</strong>
+                        <p>Custos dos trabalhos aceites</p>
+                    </article>
+
+                    <article class="cartao-indicador indicador-margem">
+                        <span class="indicador-legenda">MARGEM MÉDIA</span>
                         <strong id="rentMargem">0,0%</strong>
                         <p>Sobre as vendas aceites</p>
                     </article>
 
-                    <article class="cartao-indicador">
-                        <h3>Taxa de aprovação</h3>
+                </div>
+
+                <!-- INDICADORES SECUNDÁRIOS -->
+                <div class="resumo-orcamentos">
+
+                    <div class="resumo-item">
+                        <span>Taxa de aprovação</span>
                         <strong id="rentAprovacao">0,0%</strong>
-                        <p>Propostas aceites face às decididas</p>
-                    </article>
+                    </div>
 
-                </div>
-
-                <div class="grelha">
-
-                    <article class="cartao-indicador">
-                        <h3>Orçamentos pendentes</h3>
+                    <div class="resumo-item">
+                        <span>Pendentes</span>
                         <strong id="rentPendentes">0</strong>
-                    </article>
+                    </div>
 
-                    <article class="cartao-indicador">
-                        <h3>Orçamentos aceites</h3>
+                    <div class="resumo-item">
+                        <span>Aceites</span>
                         <strong id="rentAceites">0</strong>
-                    </article>
+                    </div>
 
-                    <article class="cartao-indicador">
-                        <h3>Orçamentos recusados</h3>
+                    <div class="resumo-item">
+                        <span>Recusados</span>
                         <strong id="rentRecusados">0</strong>
-                    </article>
+                    </div>
 
                 </div>
 
-                <h3>Trabalhos mais rentáveis</h3>
+                <!-- EVOLUÇÃO GRÁFICA -->
+                <section class="bloco-grafico-rentabilidade">
+                    <div class="titulo-bloco-rentabilidade">
+                        <div>
+                            <h3>Evolução da rentabilidade</h3>
+                            <p>Acompanha a evolução financeira ao longo do tempo.</p>
+                        </div>
+                    </div>
 
-                <div id="rentMaisRentaveis">
-                    <p>Ainda não existem dados para apresentar.</p>
-                </div>
+                    <div id="rentGraficoMensal" class="grafico-rentabilidade">
+                    </div>
+                </section>
 
-                <hr>
+                <!-- DETALHES RECOLHÍVEIS -->
+                <div class="detalhes-rentabilidade">
 
-                <h3>Evolução mensal da rentabilidade</h3>
+                    <details class="detalhe-rentabilidade">
+                        <summary>
+                            <span>Trabalhos mais rentáveis</span>
+                            <span class="seta-detalhe">⌄</span>
+                        </summary>
 
-                <div id="rentEvolucaoMensal">
-                    <p>Ainda não existem dados para apresentar.</p>
-                </div>
-                <div id="rentGraficoMensal" class="grafico-rentabilidade">
+                        <div id="rentMaisRentaveis" class="conteudo-detalhe-rentabilidade">
+                            <p>Ainda não existem dados para apresentar.</p>
+                        </div>
+                    </details>
+
+                    <details class="detalhe-rentabilidade">
+                        <summary>
+                            <span>Evolução mensal detalhada</span>
+                            <span class="seta-detalhe">⌄</span>
+                        </summary>
+
+                        <div id="rentEvolucaoMensal" class="conteudo-detalhe-rentabilidade">
+                            <p>Ainda não existem dados para apresentar.</p>
+                        </div>
+                    </details>
+
                 </div>
 
             </section>
+
 
 
             <!-- APRESENTAÇÃO -->
@@ -416,6 +465,256 @@
                 <h2>Histórico de orçamentos</h2>
 
                 <div id="listaOrcamentos"></div>
+
+            </section>
+
+            <section id="gestaoObras" class="painel" hidden>
+
+                <h2>Gestão de Obras</h2>
+
+                <div id="listaObras"></div>
+                <div id="detalheObra" hidden></div>
+            </section>
+
+            <!-- PLANEAMENTO DE OBRAS -->
+
+            <section id="planeamentoObras" class="painel" hidden>
+
+                <div class="titulo-linha">
+                    <div>
+                        <h2>Planeamento de Obras</h2>
+                        <p>Organiza tarefas, datas e progresso das tuas obras.</p>
+                    </div>
+                </div>
+
+                <div id="listaPlaneamentoObras">
+                    <p>A carregar obras...</p>
+                </div>
+
+                <div id="detalhePlaneamentoObra" hidden></div>
+
+            </section>
+
+            <section id="painelIntelligence" class="painel" hidden>
+
+                <div class="intro">
+                    <p class="etiqueta">INTELIGÊNCIA EMPRESARIAL</p>
+                    <h2>OrçaFácil Intelligence</h2>
+                    <p>
+                        O teu consultor inteligente para compreender melhor
+                        o negócio e tomar decisões fundamentadas.
+                    </p>
+                </div>
+
+                <div class="intelligence-resumo">
+                    <div>
+                        <span class="intelligence-icone">✦</span>
+                        <h3>Consultor de gestão</h3>
+                        <p>
+                            Faz perguntas sobre a rentabilidade, os custos,
+                            as obras e a situação financeira da tua empresa.
+                        </p>
+                    </div>
+                    <span class="intelligence-estado">Consultor em preparação</span>
+                </div>
+
+                <!-- PAINEL DE INDICADORES INTELLIGENCE -->
+
+                <div id="intelligenceIndicadores" class="intelligence-indicadores">
+
+                    <div class="intelligence-indicadores-topo">
+                        <div>
+                            <h3>Situação da empresa</h3>
+                            <p>Indicadores financeiros e operacionais</p>
+                        </div>
+                        <span id="intelligenceAtualizado">A aguardar dados</span>
+                    </div>
+
+                    <div class="intelligence-indicadores-grelha">
+
+                        <div class="intelligence-indicador">
+                            <span>Obras em execução</span>
+                            <strong id="intelligenceObras">—</strong>
+                            <small>Obras registadas</small>
+                        </div>
+
+                        <div class="intelligence-indicador">
+                            <span>Valor das obras</span>
+                            <strong id="intelligenceValorObras">—</strong>
+                            <small>Com IVA incluído</small>
+                        </div>
+
+                        <div class="intelligence-indicador">
+                            <span>Custos previstos</span>
+                            <strong id="intelligenceCustosPrevistos">—</strong>
+                            <small>Estimativa sem IVA</small>
+                        </div>
+
+                        <div class="intelligence-indicador">
+                            <span>Custos reais</span>
+                            <strong id="intelligenceCustosReais">—</strong>
+                            <small>Registos sem IVA</small>
+                        </div>
+
+                        <div class="intelligence-indicador">
+                            <span>Resultado estimado</span>
+                            <strong id="intelligenceResultado">—</strong>
+                            <small>Antes de outros encargos</small>
+                        </div>
+
+                        <div class="intelligence-indicador">
+                            <span>Valor por receber</span>
+                            <strong id="intelligencePorReceber">—</strong>
+                            <small>Com IVA incluído</small>
+                        </div>
+
+                    </div>
+
+                    <div class="intelligence-tesouraria">
+                        <div class="intelligence-indicadores-topo">
+                            <div>
+                                <h3>Evolução mensal da tesouraria</h3>
+                                <p>Comparação entre recebimentos e custos reais</p>
+                            </div>
+                        </div>
+
+                        <div class="intelligence-tesouraria-resumo">
+                            <div>
+                                <span>Recebimentos</span>
+                                <strong id="intelligenceTotalRecebimentos">—</strong>
+                            </div>
+                            <div>
+                                <span>Custos reais</span>
+                                <strong id="intelligenceTotalCustosMensais">—</strong>
+                            </div>
+                            <div>
+                                <span>Saldo</span>
+                                <strong id="intelligenceSaldoMensal">—</strong>
+                            </div>
+                        </div>
+
+                        <div class="intelligence-grafico-container">
+                            <canvas id="intelligenceGraficoTesouraria"></canvas>
+                        </div>
+
+                        <div id="intelligenceMovimentosSemData" class="intelligence-sem-data">
+                        </div>
+                    </div>
+
+                    <div class="intelligence-rentabilidade">
+                        <div class="intelligence-indicadores-topo">
+                            <div>
+                                <h3>Rentabilidade por obra</h3>
+                                <p>Resultado e margem estimada de cada obra</p>
+                            </div>
+                        </div>
+
+                        <div class="intelligence-alertas-margem">
+                            <div class="intelligence-alerta-margem">
+                                <span class="intelligence-alerta-titulo">Situações críticas</span>
+                                <strong id="intelligenceMargemNegativa">0</strong>
+                                <small>Obras com margem negativa</small>
+                            </div>
+
+                            <div class="intelligence-alerta-margem">
+                                <span class="intelligence-alerta-titulo">Atenção</span>
+                                <strong id="intelligenceMargemReduzida">0</strong>
+                                <small>Obras com margem inferior a 15%</small>
+                            </div>
+                        </div>
+
+                        <div class="intelligence-tabela-container">
+
+                            <table class="intelligence-tabela">
+                                <thead>
+                                    <tr>
+                                        <th>Obra</th>
+                                        <th>Valor sem IVA</th>
+                                        <th>Custos previstos</th>
+                                        <th>Custos reais</th>
+                                        <th>Desvio</th>
+                                        <th>Resultado</th>
+                                        <th>Margem</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="intelligenceTabelaObras">
+                                    <tr>
+                                        <td colspan="7">A aguardar análise das obras...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+
+                        </div>
+                    </div>
+                    <div class="intelligence-alertas">
+                        <h3>Alertas de gestão</h3>
+                        <div id="intelligenceListaAlertas">
+                            A aguardar análise das obras...
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- FIM DO PAINEL DE INDICADORES -->
+
+                <div class="intelligence-conversa">
+
+                    <div class="intelligence-conversa-topo">
+                        <div>
+                            <h3>Fala com o teu consultor</h3>
+                            <p>As respostas deverão basear-se nos dados reais da empresa.</p>
+                        </div>
+                    </div>
+
+                    <div id="intelligenceMensagens" class="intelligence-mensagens">
+                        <div class="intelligence-mensagem assistente">
+                            <strong>OrçaFácil Intelligence</strong>
+                            <p>
+                                Olá! Estou a ser preparado para analisar o teu negócio.
+                                Em breve poderás perguntar-me sobre lucros, custos,
+                                pagamentos e obras.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="intelligence-perguntas">
+                        <p>EXEMPLOS DE PERGUNTAS</p>
+
+                        <button type="button" class="intelligence-sugestao"
+                            data-pergunta="Qual foi o lucro das minhas obras este mês?">
+                            Qual foi o lucro das minhas obras este mês?
+                        </button>
+
+                        <button type="button" class="intelligence-sugestao"
+                            data-pergunta="Que obras estão em risco de prejuízo?">
+                            Que obras estão em risco de prejuízo?
+                        </button>
+
+                        <button type="button" class="intelligence-sugestao" data-pergunta="Tenho pagamentos em atraso?">
+                            Tenho pagamentos em atraso?
+                        </button>
+
+                        <button type="button" class="intelligence-sugestao"
+                            data-pergunta="Onde estou a gastar mais do que o previsto?">
+                            Onde estou a gastar mais do que o previsto?
+                        </button>
+                    </div>
+
+                    <div class="intelligence-escrever">
+                        <textarea id="intelligencePergunta" rows="3"
+                            placeholder="Escreve aqui a tua pergunta sobre o negócio..."></textarea>
+
+                        <button type="button" id="intelligenceEnviar">
+                            Enviar pergunta
+                        </button>
+                    </div>
+
+                    <p class="intelligence-nota">
+                        As respostas serão baseadas nos dados disponíveis e
+                        distinguirão factos, estimativas e previsões.
+                    </p>
+
+                </div>
 
             </section>
 
@@ -779,7 +1078,7 @@
                     </button>
 
                     <button type="button" id="imprimir" class="secundario">
-                        Imprimir / Guardar em PDF
+                        Guardar em PDF
                     </button>
 
                     <button type="button" id="enviarEmail" class="secundario">

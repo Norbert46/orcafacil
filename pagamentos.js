@@ -25,6 +25,7 @@ function formatarDataSubscricao(data) {
 
 
 
+
 async function carregarEstadoSubscricao() {
 
     const supabase = window.orcafacilSupabase;
@@ -34,6 +35,12 @@ async function carregarEstadoSubscricao() {
 
     const fimTrialElemento =
         document.getElementById("fimTrial");
+
+    const informacaoPlano =
+        document.getElementById("informacaoPlano");
+
+    const informacaoPagamento =
+        document.getElementById("informacaoPagamento");
 
     const botaoAderir =
         document.getElementById("aderirSubscricao");
@@ -49,7 +56,6 @@ async function carregarEstadoSubscricao() {
         return;
     }
 
-    // Estado inicial
     estadoElemento.textContent = "A carregar...";
 
     if (fimTrialElemento) {
@@ -79,6 +85,16 @@ async function carregarEstadoSubscricao() {
                     "Ainda não existe uma subscrição associada a esta conta.";
             }
 
+            if (informacaoPlano) {
+                informacaoPlano.textContent =
+                    "Subscrição: 14 dias gratuitos e depois 9,90 €/mês.";
+            }
+
+            if (informacaoPagamento) {
+                informacaoPagamento.textContent =
+                    "Ao aderires, podes iniciar imediatamente a subscrição paga de 9,90 €/mês.";
+            }
+
             if (botaoAderir) {
                 botaoAderir.textContent = "Aderir ao OrçaFácil";
             }
@@ -104,21 +120,13 @@ async function carregarEstadoSubscricao() {
         const temPeriodoPago =
             dataFimPago && dataFimPago > agora;
 
-        const trialTerminado =
-            dataFimTrial && dataFimTrial <= agora;
-
-        const periodoPagoTerminado =
-            dataFimPago && dataFimPago <= agora;
-
         const formatarFimTrial =
             formatarDataSubscricao(data.trial_fim);
 
         const formatarFimPago =
             formatarDataSubscricao(data.periodo_pago_ate);
 
-        // ======================================
         // TRIALING
-        // ======================================
 
         if (data.estado === "trialing") {
 
@@ -129,8 +137,7 @@ async function carregarEstadoSubscricao() {
 
                 if (fimTrialElemento) {
                     fimTrialElemento.textContent =
-                        "O período experimental terminou. " +
-                        "Gere a tua subscrição para recuperar o acesso.";
+                        "O período experimental terminou. Gere a tua subscrição para recuperar o acesso.";
                 }
 
                 if (botaoAderir) {
@@ -165,16 +172,24 @@ async function carregarEstadoSubscricao() {
                 }
             }
 
+            if (informacaoPlano) {
+                informacaoPlano.textContent =
+                    "Plano OrçaFácil: 14 dias gratuitos. Podes aderir ao plano pago de 9,90 €/mês em qualquer momento.";
+            }
+
+            if (informacaoPagamento) {
+                informacaoPagamento.textContent =
+                    "Podes manter o período experimental até ao fim ou aderir imediatamente ao plano pago de 9,90 €/mês. Ao aderires, o pagamento é efetuado de imediato.";
+            }
+
             if (botaoAderir) {
-                botaoAderir.textContent = "Gerir subscrição";
+                botaoAderir.textContent = "Aderir agora";
             }
 
             return;
         }
 
-        // ======================================
         // ACTIVE
-        // ======================================
 
         if (data.estado === "active") {
 
@@ -185,8 +200,7 @@ async function carregarEstadoSubscricao() {
 
                 if (fimTrialElemento) {
                     fimTrialElemento.textContent =
-                        "O período pago terminou. " +
-                        "Gere a tua subscrição para recuperar o acesso.";
+                        "O período pago terminou. Gere a tua subscrição para recuperar o acesso.";
                 }
 
                 if (botaoAderir) {
@@ -221,6 +235,16 @@ async function carregarEstadoSubscricao() {
                 }
             }
 
+            if (informacaoPlano) {
+                informacaoPlano.textContent =
+                    "Plano OrçaFácil: 9,90 €/mês.";
+            }
+
+            if (informacaoPagamento) {
+                informacaoPagamento.textContent =
+                    "A tua subscrição está ativa. O pagamento é renovado automaticamente através do método de pagamento associado à tua conta.";
+            }
+
             if (botaoAderir) {
                 botaoAderir.textContent = "Gerir subscrição";
             }
@@ -228,9 +252,7 @@ async function carregarEstadoSubscricao() {
             return;
         }
 
-        // ======================================
         // PAST DUE
-        // ======================================
 
         if (data.estado === "past_due") {
 
@@ -239,8 +261,12 @@ async function carregarEstadoSubscricao() {
 
             if (fimTrialElemento) {
                 fimTrialElemento.textContent =
-                    "Verifica os dados do teu método de pagamento " +
-                    "no Portal de Gestão do Stripe.";
+                    "Verifica os dados do teu método de pagamento no Portal de Gestão do Stripe.";
+            }
+
+            if (informacaoPagamento) {
+                informacaoPagamento.textContent =
+                    "Existe um pagamento pendente. Atualiza o teu método de pagamento para manter a subscrição.";
             }
 
             if (botaoAderir) {
@@ -250,9 +276,7 @@ async function carregarEstadoSubscricao() {
             return;
         }
 
-        // ======================================
         // CANCELED / EXPIRED
-        // ======================================
 
         if (
             data.estado === "canceled" ||
@@ -264,8 +288,12 @@ async function carregarEstadoSubscricao() {
 
             if (fimTrialElemento) {
                 fimTrialElemento.textContent =
-                    "A tua subscrição terminou. " +
-                    "Gere uma nova subscrição para recuperar o acesso.";
+                    "A tua subscrição terminou. Gere uma nova subscrição para recuperar o acesso.";
+            }
+
+            if (informacaoPagamento) {
+                informacaoPagamento.textContent =
+                    "Para continuar a utilizar o OrçaFácil, será necessário renovar a subscrição.";
             }
 
             if (botaoAderir) {
@@ -275,9 +303,7 @@ async function carregarEstadoSubscricao() {
             return;
         }
 
-        // ======================================
         // ESTADO DESCONHECIDO
-        // ======================================
 
         estadoElemento.textContent =
             data.estado || "Estado desconhecido";
@@ -305,6 +331,7 @@ async function carregarEstadoSubscricao() {
         }
     }
 }
+
 
 // ==========================================
 // INICIAR PAGAMENTO OU PORTAL STRIPE

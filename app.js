@@ -920,10 +920,8 @@
     }
 
 
-
     function atualizarPainelRentabilidade() {
         const historico = obterHistorico();
-
 
         const periodo = Number(
             document.getElementById("rentPeriodo")?.value || 0
@@ -960,9 +958,9 @@
             o => o.estado === "Recusado"
         );
 
-
         let vendas = 0;
         let custos = 0;
+
         const trabalhos = [];
         const evolucaoMensal = {};
 
@@ -984,10 +982,8 @@
                     custo: custoTotal,
                     lucro: vendaTotal - custoTotal
                 });
-
             });
 
-            // Agrupar os valores por mês
             const dataOrcamento = String(orcamento.data || "");
 
             if (/^\d{4}-\d{2}-\d{2}$/.test(dataOrcamento)) {
@@ -1012,6 +1008,7 @@
         });
 
         const lucro = vendas - custos;
+
         const margem = vendas > 0
             ? (lucro / vendas) * 100
             : 0;
@@ -1043,7 +1040,7 @@
         atualizar("rentAceites", aceites.length);
         atualizar("rentRecusados", recusados.length);
 
-        // Apresentar evolução mensal
+        // Evolução mensal
         const elementoMensal = document.getElementById("rentEvolucaoMensal");
 
         if (elementoMensal) {
@@ -1076,90 +1073,249 @@
             }
         }
 
-        // Gerar gráfico mensal
+
+        // Gráfico mensal adaptável
         const grafico = document.getElementById("rentGraficoMensal");
 
         if (grafico) {
             const mesesGrafico = Object.keys(evolucaoMensal).sort();
 
             if (mesesGrafico.length === 0) {
-                grafico.innerHTML = "";
-            } else {
-                const largura = 720;
-                const altura = 300;
-                const margemEsquerda = 55;
-                const margemDireita = 20;
-                const margemTopo = 25;
-                const margemBase = 55;
+                grafico.innerHTML = `
+                <p style="text-align:center; color:#777; padding:35px 10px;">
+                    Ainda não existem dados para apresentar.
+                </p>
+            `;
+            } else if (mesesGrafico.length === 1) {
 
-                const areaLargura = largura - margemEsquerda - margemDireita;
-                const areaAltura = altura - margemTopo - margemBase;
+                // APENAS UM MÊS: apresentar barras
+                const valores = evolucaoMensal[mesesGrafico[0]];
 
-                const maximo = Math.max(
-                    1,
-                    ...mesesGrafico.flatMap(mes => [
-                        evolucaoMensal[mes].vendas,
-                        evolucaoMensal[mes].custos,
-                        evolucaoMensal[mes].vendas - evolucaoMensal[mes].custos
-                    ])
-                );
+                const dados = [
+                    { nome: "Vendas", valor: valores.vendas, cor: "#3478d4" },
+                    { nome: "Custos", valor: valores.custos, cor: "#e5a13b" },
+                    {
+                        nome: "Lucro",
+                        valor: valores.vendas - valores.custos,
+                        cor: "#239b70"
+                    }
+                ];
 
-                const escala = areaAltura / maximo;
-                const larguraGrupo = areaLargura / mesesGrafico.length;
-                const larguraBarra = Math.min(22, larguraGrupo / 5);
+                const largura = 600;
+                const altura = 310;
+                const topo = 30;
+                const base = 235;
 
-                let barras = "";
-                let etiquetas = "";
-                let linhas = "";
+                const minimo = Math.min(0, ...dados.map(d => d.valor));
+                const maximo = Math.max(0, ...dados.map(d => d.valor));
 
+                const intervalo = Math.max(1, maximo - minimo);
+                const margem = intervalo * 0.12;
+
+                const escalaMin = minimo - margem;
+                const escalaMax = maximo + margem;
+
+                const escalaY = valor =>
+                    topo + ((escalaMax - valor) /
+                        (escalaMax - escalaMin)) * (base - topo);
+
+                const zeroY = escalaY(0);
+
+                let elementos = "";
+
+                // Grelha e valores do eixo
                 for (let i = 0; i <= 4; i++) {
-                    const y = margemTopo + areaAltura - (areaAltura * i / 4);
-                    const valor = maximo * i / 4;
+                    const valor = escalaMin +
+                        (escalaMax - escalaMin) * (i / 4);
 
-                    linhas += `
-                    <line x1="${margemEsquerda}" y1="${y}"
-                        x2="${largura - margemDireita}" y2="${y}"
-                        stroke="#dddddd" stroke-dasharray="4 4"/>
-                    <text x="${margemEsquerda - 8}" y="${y + 4}"
-                        text-anchor="end" font-size="11" fill="#666">
-                        ${Math.round(valor)}
+                    const y = escalaY(valor);
+
+                    elementos += `
+                    <line x1="75" y1="${y}" x2="575" y2="${y}"
+                        stroke="#e9edf2"
+                        stroke-dasharray="4 5"/>
+
+                    <text x="65" y="${y + 4}"
+                        text-anchor="end"
+                        font-size="11"
+                        fill="#7b8491">
+                        ${new Intl.NumberFormat("pt-PT", {
+                        notation: "compact",
+                        maximumFractionDigits: 1
+                    }).format(valor)} €
                     </text>
                 `;
                 }
 
-                mesesGrafico.forEach((mes, indice) => {
-                    const valores = evolucaoMensal[mes];
-                    const lucroMensal = valores.vendas - valores.custos;
+                // Três barras
+                const centros = [200, 325, 450];
+                const larguraBarra = 62;
 
-                    const centro = margemEsquerda +
-                        larguraGrupo * indice +
-                        larguraGrupo / 2;
+                dados.forEach((dado, indice) => {
+                    const yValor = escalaY(dado.valor);
+                    const y = Math.min(zeroY, yValor);
+                    const alturaBarra = Math.max(1, Math.abs(zeroY - yValor));
 
-                    const dados = [
-                        { valor: valores.vendas, cor: "#2878d0" },
-                        { valor: valores.custos, cor: "#e5a13b" },
-                        { valor: lucroMensal, cor: "#299b68" }
-                    ];
+                    const x = centros[indice] - larguraBarra / 2;
 
-                    dados.forEach((dado, posicao) => {
-                        const x = centro +
-                            (posicao - 1) * (larguraBarra + 3) -
-                            larguraBarra / 2;
+                    const etiquetaY = dado.valor >= 0
+                        ? y - 10
+                        : y + alturaBarra + 17;
 
-                        const alturaBarra = Math.max(0, dado.valor * escala);
-                        const y = margemTopo + areaAltura - alturaBarra;
+                    elementos += `
+                    <rect
+                        x="${x}"
+                        y="${y}"
+                        width="${larguraBarra}"
+                        height="${alturaBarra}"
+                        rx="7"
+                        fill="${dado.cor}"
+                    />
 
-                        barras += `
-                        <rect x="${x}" y="${y}"
-                            width="${larguraBarra}"
-                            height="${alturaBarra}"
-                            rx="3"
-                            fill="${dado.cor}">
-                        </rect>
-                    `;
-                    });
+                    <text
+                        x="${centros[indice]}"
+                        y="${etiquetaY}"
+                        text-anchor="middle"
+                        font-size="12"
+                        font-weight="600"
+                        fill="#465160"
+                    >${dado.valor.toLocaleString("pt-PT", {
+                        maximumFractionDigits: 0
+                    })} €</text>
 
-                    const data = new Date(mes + "-01T12:00:00");
+                    <text
+                        x="${centros[indice]}"
+                        y="275"
+                        text-anchor="middle"
+                        font-size="13"
+                        fill="#596273"
+                    >${dado.nome}</text>
+                `;
+                });
+
+                const data = new Date(mesesGrafico[0] + "-01T12:00:00");
+
+                const nomeMes = data.toLocaleDateString("pt-PT", {
+                    month: "long",
+                    year: "numeric"
+                });
+
+                grafico.innerHTML = `
+                <div style="width:100%; overflow-x:auto;">
+                    <svg
+                        viewBox="0 0 ${largura} ${altura}"
+                        style="width:100%; min-width:320px; height:auto; display:block;"
+                        role="img"
+                        aria-label="Vendas, custos e lucro de ${nomeMes}"
+                    >
+                        ${elementos}
+                    </svg>
+                </div>
+
+                <p style="text-align:center; color:#7b8491; font-size:12px; margin-top:4px;">
+                    ${nomeMes}
+                </p>
+            `;
+
+            } else {
+
+                // DOIS OU MAIS MESES: apresentar linhas
+                const largura = 760;
+                const altura = 320;
+
+                const margemEsquerda = 75;
+                const margemDireita = 25;
+                const margemTopo = 25;
+                const margemBase = 55;
+
+                const areaLargura =
+                    largura - margemEsquerda - margemDireita;
+
+                const areaAltura =
+                    altura - margemTopo - margemBase;
+
+                const dados = mesesGrafico.map(mes => ({
+                    mes,
+                    vendas: evolucaoMensal[mes].vendas,
+                    custos: evolucaoMensal[mes].custos,
+                    lucro: evolucaoMensal[mes].vendas -
+                        evolucaoMensal[mes].custos
+                }));
+
+                const todosValores = dados.flatMap(item => [
+                    item.vendas,
+                    item.custos,
+                    item.lucro
+                ]);
+
+                let minimo = Math.min(0, ...todosValores);
+                let maximo = Math.max(0, ...todosValores);
+
+                if (minimo === maximo) maximo = 100;
+
+                const intervalo = maximo - minimo;
+                const margemEscala = intervalo * 0.08;
+
+                minimo -= margemEscala;
+                maximo += margemEscala;
+
+                const escalaY = valor =>
+                    margemTopo +
+                    ((maximo - valor) / (maximo - minimo)) * areaAltura;
+
+                const escalaX = indice =>
+                    mesesGrafico.length === 1
+                        ? margemEsquerda + areaLargura / 2
+                        : margemEsquerda +
+                        (indice / (mesesGrafico.length - 1)) * areaLargura;
+
+                const formatarEixo = valor =>
+                    new Intl.NumberFormat("pt-PT", {
+                        notation: "compact",
+                        maximumFractionDigits: 1
+                    }).format(valor) + " €";
+
+                let grelha = "";
+
+                for (let i = 0; i <= 4; i++) {
+                    const valor = minimo + (maximo - minimo) * (i / 4);
+                    const y = escalaY(valor);
+
+                    grelha += `
+                    <line
+                        x1="${margemEsquerda}"
+                        y1="${y}"
+                        x2="${largura - margemDireita}"
+                        y2="${y}"
+                        stroke="${Math.abs(valor) < 0.0001 ? "#aeb8c5" : "#e9edf2"}"
+                        stroke-width="${Math.abs(valor) < 0.0001 ? 1.5 : 1}"
+                        ${Math.abs(valor) < 0.0001 ? "" : 'stroke-dasharray="4 5"'}
+                    />
+
+                    <text
+                        x="${margemEsquerda - 12}"
+                        y="${y + 4}"
+                        text-anchor="end"
+                        font-size="11"
+                        fill="#7b8491"
+                    >${formatarEixo(valor)}</text>
+                `;
+                }
+
+                let etiquetas = "";
+
+                const intervaloEtiquetas = Math.max(
+                    1,
+                    Math.ceil(mesesGrafico.length / 8)
+                );
+
+                dados.forEach((item, indice) => {
+                    if (
+                        indice % intervaloEtiquetas !== 0 &&
+                        indice !== dados.length - 1
+                    ) return;
+
+                    const data = new Date(item.mes + "-01T12:00:00");
 
                     const nomeMes = data.toLocaleDateString("pt-PT", {
                         month: "short",
@@ -1167,42 +1323,122 @@
                     });
 
                     etiquetas += `
-                    <text x="${centro}" y="${altura - 20}"
-                        text-anchor="middle" font-size="12" fill="#555">
-                        ${nomeMes}
-                    </text>
+                    <text
+                        x="${escalaX(indice)}"
+                        y="${altura - 20}"
+                        text-anchor="middle"
+                        font-size="11"
+                        fill="#7b8491"
+                    >${nomeMes}</text>
                 `;
+                });
+
+                const series = [
+                    { chave: "vendas", nome: "Vendas", cor: "#3478d4" },
+                    { chave: "custos", nome: "Custos", cor: "#e5a13b" },
+                    { chave: "lucro", nome: "Lucro", cor: "#239b70" }
+                ];
+
+                let linhasSVG = "";
+
+                series.forEach(serie => {
+                    const pontos = dados.map((item, indice) => ({
+                        x: escalaX(indice),
+                        y: escalaY(item[serie.chave]),
+                        valor: item[serie.chave],
+                        mes: item.mes
+                    }));
+
+                    const caminho = pontos.map((ponto, indice) =>
+                        `${indice === 0 ? "M" : "L"} ${ponto.x} ${ponto.y}`
+                    ).join(" ");
+
+                    linhasSVG += `
+                    <path
+                        d="${caminho}"
+                        fill="none"
+                        stroke="${serie.cor}"
+                        stroke-width="3"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                    />
+                `;
+
+                    pontos.forEach(ponto => {
+                        const data = new Date(ponto.mes + "-01T12:00:00");
+
+                        const nomeMes = data.toLocaleDateString("pt-PT", {
+                            month: "long",
+                            year: "numeric"
+                        });
+
+                        linhasSVG += `
+                        <circle
+                            cx="${ponto.x}"
+                            cy="${ponto.y}"
+                            r="4"
+                            fill="${serie.cor}"
+                            stroke="#ffffff"
+                            stroke-width="2"
+                        >
+                            <title>
+                                ${serie.nome} — ${nomeMes}: ${ponto.valor.toLocaleString("pt-PT")} €
+                            </title>
+                        </circle>
+                    `;
+                    });
                 });
 
                 grafico.innerHTML = `
                 <div style="width:100%; overflow-x:auto;">
-                    <svg viewBox="0 0 ${largura} ${altura}"
-                        style="width:100%; min-width:320px; height:auto;"
+                    <svg
+                        viewBox="0 0 ${largura} ${altura}"
+                        style="width:100%; min-width:420px; height:auto; display:block;"
                         role="img"
-                        aria-label="Gráfico mensal de vendas, custos e lucro">
-
-                        ${linhas}
-                        ${barras}
+                        aria-label="Evolução mensal de vendas, custos e lucro"
+                    >
+                        ${grelha}
+                        ${linhasSVG}
                         ${etiquetas}
                     </svg>
                 </div>
 
-                <div style="display:flex; flex-wrap:wrap; gap:18px; margin-top:12px; font-size:13px;">
-                    <span><span style="color:#2878d0;">●</span> Vendas</span>
-                    <span><span style="color:#e5a13b;">●</span> Custos</span>
-                    <span><span style="color:#299b68;">●</span> Lucro</span>
+                <div style="
+                    display:flex;
+                    justify-content:center;
+                    flex-wrap:wrap;
+                    gap:24px;
+                    margin-top:12px;
+                    font-size:13px;
+                    color:#596273;
+                ">
+                    <span style="display:flex; align-items:center; gap:7px;">
+                        <span style="width:20px; height:3px; background:#3478d4; border-radius:3px;"></span>
+                        Vendas
+                    </span>
+                    <span style="display:flex; align-items:center; gap:7px;">
+                        <span style="width:20px; height:3px; background:#e5a13b; border-radius:3px;"></span>
+                        Custos
+                    </span>
+                    <span style="display:flex; align-items:center; gap:7px;">
+                        <span style="width:20px; height:3px; background:#239b70; border-radius:3px;"></span>
+                        Lucro
+                    </span>
                 </div>
             `;
             }
         }
 
+
+        // Trabalhos mais rentáveis
         trabalhos.sort((a, b) => b.lucro - a.lucro);
 
         const lista = document.getElementById("rentMaisRentaveis");
 
         if (lista) {
             if (trabalhos.length === 0) {
-                lista.innerHTML = "<p>Ainda não existem trabalhos aceites.</p>";
+                lista.innerHTML =
+                    "<p>Ainda não existem trabalhos aceites.</p>";
             } else {
                 lista.innerHTML = trabalhos.slice(0, 5).map(item => `
                 <div class="linha-rentabilidade">
@@ -1218,7 +1454,301 @@
             `).join("");
             }
         }
+
+        atualizarRentabilidadeObras();
     }
+
+    async function atualizarRentabilidadeObras() {
+        const painel = document.getElementById("painelRentabilidade");
+        if (!painel || !supabaseDados) return;
+
+        // Remover o resumo anterior, caso já exista
+        const anterior = document.getElementById("rentabilidadeObrasDashboard");
+        if (anterior) anterior.remove();
+
+        const periodo = Number(
+            document.getElementById("rentPeriodo")?.value || 0
+        );
+
+        const hoje = new Date();
+        const inicioPeriodo = new Date(
+            hoje.getFullYear(),
+            hoje.getMonth() - periodo + 1,
+            1
+        );
+
+        // Consultar as obras
+        const { data: obras, error: erroObras } = await supabaseDados
+            .from("orcafacil_obras")
+            .select(`
+            id,
+            estado_obra,
+            dados_origem,
+            dados_atualizados,
+            dados_estimados_inicio,
+            created_at
+        `)
+            .order("created_at", { ascending: false });
+
+        if (erroObras) {
+            console.error("Erro ao consultar obras:", erroObras);
+            return;
+        }
+
+        // Aplicar o filtro de período
+        const obrasPeriodo = (obras || []).filter(obra => {
+            if (periodo === 0) return true;
+
+            const data = new Date(obra.created_at);
+            return !isNaN(data.getTime()) && data >= inicioPeriodo;
+        });
+
+        const secao = document.createElement("section");
+        secao.id = "rentabilidadeObrasDashboard";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Rentabilidade das obras";
+
+        const descricao = document.createElement("p");
+        descricao.textContent =
+            "Análise financeira das obras criadas no período selecionado.";
+
+        secao.append(titulo, descricao);
+
+        if (obrasPeriodo.length === 0) {
+            const mensagem = document.createElement("p");
+            mensagem.textContent =
+                "Não existem obras neste período.";
+
+            secao.appendChild(mensagem);
+            painel.appendChild(secao);
+            return;
+        }
+
+        const euros = valor =>
+            Number(valor || 0).toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        const somarVendas = items =>
+            (Array.isArray(items) ? items : []).reduce((total, item) => {
+                const venda = Number(
+                    item.base ??
+                    (Number(item.quantidade || 0) *
+                        Number(item.preco || 0))
+                );
+
+                return total + venda;
+            }, 0);
+
+        const somarCustos = items =>
+            (Array.isArray(items) ? items : []).reduce((total, item) => {
+                const custo = Number(
+                    item.custoTotal ??
+                    (Number(item.quantidade || 0) *
+                        Number(item.custo || 0))
+                );
+
+                return total + custo;
+            }, 0);
+
+        // Consultar custos reais e trabalhos adicionais
+        const idsObras = obrasPeriodo.map(obra => obra.id);
+
+        const [
+            resultadoCustos,
+            resultadoAdicionais
+        ] = await Promise.all([
+            supabaseDados
+                .from("orcafacil_obras_custos")
+                .select("obra_id, valor_total")
+                .in("obra_id", idsObras),
+
+            supabaseDados
+                .from("orcafacil_obras_adicionais")
+                .select("obra_id, dados")
+                .in("obra_id", idsObras)
+        ]);
+
+        if (resultadoCustos.error || resultadoAdicionais.error) {
+            console.error(
+                "Erro ao consultar dados financeiros das obras:",
+                resultadoCustos.error || resultadoAdicionais.error
+            );
+
+            const mensagem = document.createElement("p");
+            mensagem.textContent =
+                "Não foi possível carregar todos os dados financeiros das obras.";
+
+            secao.appendChild(mensagem);
+            painel.appendChild(secao);
+            return;
+        }
+
+        const custosPorObra = {};
+        const adicionaisPorObra = {};
+
+        (resultadoCustos.data || []).forEach(custo => {
+            if (!custosPorObra[custo.obra_id]) {
+                custosPorObra[custo.obra_id] = {
+                    total: 0,
+                    quantidade: 0
+                };
+            }
+
+            custosPorObra[custo.obra_id].total +=
+                Number(custo.valor_total || 0);
+
+            custosPorObra[custo.obra_id].quantidade++;
+        });
+
+        (resultadoAdicionais.data || []).forEach(registo => {
+            if (!adicionaisPorObra[registo.obra_id]) {
+                adicionaisPorObra[registo.obra_id] = [];
+            }
+
+            adicionaisPorObra[registo.obra_id].push(
+                registo.dados || {}
+            );
+        });
+
+        let vendaInicial = 0;
+        let custosIniciais = 0;
+
+        let vendaAtual = 0;
+        let custosAtuais = 0;
+
+        let custosReais = 0;
+        let vendaComCustosReais = 0;
+        let obrasComCustosReais = 0;
+
+        obrasPeriodo.forEach(obra => {
+            const dadosOrigem = obra.dados_origem || {};
+
+            const dadosVenda =
+                obra.dados_atualizados || dadosOrigem;
+
+            const dadosEstimados =
+                obra.dados_estimados_inicio || dadosVenda;
+
+            const trabalhosIniciais =
+                Array.isArray(dadosEstimados.items)
+                    ? dadosEstimados.items
+                    : [];
+
+            const trabalhosAtuais =
+                Array.isArray(dadosVenda.items)
+                    ? dadosVenda.items
+                    : [];
+
+            const adicionais =
+                adicionaisPorObra[obra.id] || [];
+
+            // Rentabilidade inicial
+            vendaInicial += somarVendas(trabalhosIniciais);
+            custosIniciais += somarCustos(trabalhosIniciais);
+
+            // Rentabilidade atual
+            const vendaAdicional = somarVendas(adicionais);
+            const custoAdicional = somarCustos(adicionais);
+
+            vendaAtual +=
+                somarVendas(trabalhosAtuais) + vendaAdicional;
+
+            custosAtuais +=
+                somarCustos(trabalhosAtuais) + custoAdicional;
+
+            // Rentabilidade real
+            const custosObra = custosPorObra[obra.id];
+
+            if (custosObra && custosObra.quantidade > 0) {
+                custosReais += custosObra.total;
+
+                vendaComCustosReais +=
+                    somarVendas(trabalhosAtuais) + vendaAdicional;
+
+                obrasComCustosReais++;
+            }
+        });
+
+        const lucroInicial = vendaInicial - custosIniciais;
+        const lucroAtual = vendaAtual - custosAtuais;
+
+        const lucroReal =
+            vendaComCustosReais - custosReais;
+
+        const margem = (lucro, venda) =>
+            venda > 0 ? (lucro / venda) * 100 : 0;
+
+        // Construir os indicadores
+        const criarGrupo = (nome, valores) => {
+            const grupo = document.createElement("div");
+            grupo.className = "linha-rentabilidade";
+
+            const subtitulo = document.createElement("h4");
+            subtitulo.textContent = nome;
+            grupo.appendChild(subtitulo);
+
+            valores.forEach(([rotulo, valor]) => {
+                const linha = document.createElement("p");
+                linha.textContent = rotulo + ": " + valor;
+                grupo.appendChild(linha);
+            });
+
+            secao.appendChild(grupo);
+        };
+
+        criarGrupo("1. Rentabilidade inicial", [
+            ["Valor de venda inicial", euros(vendaInicial)],
+            ["Custos previstos iniciais", euros(custosIniciais)],
+            ["Lucro previsto inicial", euros(lucroInicial)],
+            [
+                "Margem inicial",
+                margem(lucroInicial, vendaInicial)
+                    .toFixed(2).replace(".", ",") + "%"
+            ]
+        ]);
+
+        criarGrupo("2. Rentabilidade atual", [
+            ["Valor de venda atual", euros(vendaAtual)],
+            ["Custos previstos atuais", euros(custosAtuais)],
+            ["Lucro previsto atual", euros(lucroAtual)],
+            [
+                "Margem atual",
+                margem(lucroAtual, vendaAtual)
+                    .toFixed(2).replace(".", ",") + "%"
+            ]
+        ]);
+
+        if (obrasComCustosReais > 0) {
+            criarGrupo("3. Rentabilidade real acumulada", [
+                ["Obras com despesas registadas", obrasComCustosReais],
+                ["Valor de venda dessas obras", euros(vendaComCustosReais)],
+                ["Custos reais registados", euros(custosReais)],
+                ["Lucro real acumulado", euros(lucroReal)],
+                [
+                    "Margem real acumulada",
+                    margem(lucroReal, vendaComCustosReais)
+                        .toFixed(2).replace(".", ",") + "%"
+                ]
+            ]);
+        } else {
+            criarGrupo("3. Rentabilidade real acumulada", [
+                ["Custos reais", "Ainda não existem despesas registadas."],
+                ["Lucro real", "Por calcular"]
+            ]);
+        }
+
+        const nota = document.createElement("p");
+        nota.textContent =
+            "A rentabilidade real é provisória enquanto existirem despesas por registar. " +
+            "Só são consideradas nesta secção as obras com pelo menos um custo real registado.";
+
+        secao.appendChild(nota);
+        painel.appendChild(secao);
+    }
+
 
     const filtroRentPeriodo = document.getElementById("rentPeriodo");
 
@@ -1227,7 +1757,6 @@
             atualizarPainelRentabilidade();
         });
     }
-
 
     async function guardarNoHistorico() {
         exigirNuvem();
@@ -1242,16 +1771,11 @@
             .single();
 
         if (error) {
-            console.error(
-                "Erro ao guardar orçamento na nuvem:",
-                error
-            );
-
+            console.error("Erro ao guardar orçamento na nuvem:", error);
             mostrarMensagem(
                 "Não foi possível guardar o orçamento na nuvem: " +
                 error.message
             );
-
             return false;
         }
 
@@ -1276,14 +1800,33 @@
         }
 
         guardarHistoricoLocal(historico);
-
         orcamentoAtualId = data.id;
+
+        // Sincronizar automaticamente a obra, se já existir.
+        const { data: sincronizacao, error: erroSincronizacao } =
+            await supabaseDados.rpc(
+                "orcafacil_sincronizar_obra",
+                {
+                    p_orcamento_id: data.id,
+                    p_dados: data.dados || dados
+                }
+            );
+
+        if (erroSincronizacao) {
+            console.error(
+                "Erro ao sincronizar obra:",
+                erroSincronizacao
+            );
+
+            mostrarMensagem(
+                "Orçamento guardado, mas não foi possível atualizar a obra."
+            );
+        } else if (sincronizacao === true) {
+            console.log("Obra sincronizada automaticamente.");
+        }
 
         return true;
     }
-
-
-
 
     async function eliminarOrcamentoDaNuvem(orcamento) {
         exigirNuvem();
@@ -1383,6 +1926,3144 @@
     // ==========================================
     // MOSTRAR HISTÓRICO
     // ==========================================
+
+    async function mostrarObras() {
+        const lista = document.getElementById("listaObras");
+
+        if (!lista) return;
+
+        lista.replaceChildren();
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_obras")
+            .select("id, orcamento_id, numero_orcamento, estado_obra, dados_origem, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Erro ao carregar obras:", error);
+            lista.textContent = "Não foi possível carregar as obras.";
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            lista.textContent = "Ainda não existem obras. Aceite um orçamento e utilize o botão «Criar obra».";
+            return;
+        }
+
+        data.forEach(obra => {
+            const dados = obra.dados_origem || {};
+
+            const cartao = document.createElement("article");
+            cartao.className = "cartao-obra";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent =
+                "Obra — Orçamento " + (obra.numero_orcamento || "Sem número");
+
+            const cliente = document.createElement("p");
+            cliente.textContent = "Cliente: " + (dados.cliente || "Não indicado");
+
+            const morada = document.createElement("p");
+            morada.textContent = "Local da obra: " + (dados.moradaObra || "Não indicada");
+
+            const estado = document.createElement("p");
+            estado.textContent = "Estado da obra: " + obra.estado_obra;
+
+            const trabalhos = document.createElement("p");
+            trabalhos.textContent =
+                "Número de trabalhos: " +
+                (Array.isArray(dados.items) ? dados.items.length : 0);
+
+            const verFicha = document.createElement("button");
+            verFicha.type = "button";
+            verFicha.className = "secundario";
+            verFicha.textContent = "Ver ficha";
+            verFicha.dataset.acao = "ver-ficha";
+            verFicha.dataset.id = obra.id;
+
+            verFicha.addEventListener("click", () => {
+                abrirFichaObra(obra);
+            });
+
+            // Criar botão de início apenas para obras planeadas
+            const iniciar = document.createElement("button");
+            iniciar.type = "button";
+            iniciar.className = "primario";
+            iniciar.textContent = "Iniciar obra";
+
+            if (obra.estado_obra === "Planeada") {
+                iniciar.addEventListener("click", async () => {
+                    const confirmar = confirm(
+                        "Pretende iniciar esta obra? Os custos estimados atuais serão guardados como referência inicial."
+                    );
+
+                    if (!confirmar) return;
+
+                    iniciar.disabled = true;
+
+                    try {
+                        const { data, error } = await supabaseDados.rpc(
+                            "orcafacil_iniciar_obra",
+                            { p_obra_id: obra.id }
+                        );
+
+                        if (error) throw error;
+
+                        if (!data || !data.id) {
+                            throw new Error(
+                                "Não foi possível confirmar o início da obra."
+                            );
+                        }
+
+                        mostrarMensagem("Obra iniciada com sucesso!");
+                        await mostrarObras();
+
+                    } catch (erro) {
+                        console.error("Erro ao iniciar obra:", erro);
+
+                        mostrarMensagem(
+                            "Não foi possível iniciar a obra: " + erro.message
+                        );
+
+                        iniciar.disabled = false;
+                    }
+                });
+            } else {
+                iniciar.hidden = true;
+            }
+
+            // Os dois botões ficam lado a lado
+            const botoes = document.createElement("div");
+            botoes.className = "botoes-obra";
+
+            botoes.append(verFicha, iniciar);
+
+            cartao.append(
+                titulo,
+                cliente,
+                morada,
+                estado,
+                trabalhos,
+                botoes
+            );
+
+            lista.appendChild(cartao);
+        });
+    }
+
+
+    async function mostrarListaPlaneamentoObras() {
+        const lista = document.getElementById("listaPlaneamentoObras");
+        const detalhe = document.getElementById("detalhePlaneamentoObra");
+
+        if (!lista) return;
+
+        lista.replaceChildren();
+
+        if (detalhe) {
+            detalhe.replaceChildren();
+            detalhe.hidden = true;
+        }
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_obras")
+            .select("id, numero_orcamento, estado_obra, dados_origem, created_at")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            console.error("Erro ao carregar obras para planeamento:", error);
+            lista.textContent = "Não foi possível carregar as obras.";
+            return;
+        }
+
+        if (!data || data.length === 0) {
+            lista.textContent = "Ainda não existem obras para planear.";
+            return;
+        }
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Seleciona uma obra";
+        lista.appendChild(titulo);
+
+        data.forEach(obra => {
+            const dados = obra.dados_origem || {};
+
+            const cartao = document.createElement("article");
+            cartao.className = "cartao-obra";
+
+            const nome = document.createElement("h3");
+            nome.textContent =
+                "Obra — Orçamento " + (obra.numero_orcamento || "Sem número");
+
+            const cliente = document.createElement("p");
+            cliente.textContent =
+                "Cliente: " + (dados.cliente || "Não indicado");
+
+            const morada = document.createElement("p");
+            morada.textContent =
+                "Local da obra: " + (dados.moradaObra || "Não indicada");
+
+            const estado = document.createElement("p");
+            estado.textContent =
+                "Estado: " + (obra.estado_obra || "Não indicado");
+
+            const botao = document.createElement("button");
+            botao.type = "button";
+            botao.className = "primario";
+            botao.textContent = "Planear esta obra";
+
+            botao.addEventListener("click", () => {
+                mostrarTarefasPlaneamento(obra);
+            });
+
+            cartao.append(nome, cliente, morada, estado, botao);
+            lista.appendChild(cartao);
+        });
+    }
+
+    function mostrarCalendarioMensalObras(tarefas, detalhe, obra) {
+        let mesAtual = new Date();
+        mesAtual.setDate(1);
+
+        const calendario = document.createElement("section");
+        calendario.id = "calendarioMensalObras";
+        calendario.className = "calendario-mensal-obras";
+
+        function formatarData(data) {
+            const ano = data.getFullYear();
+            const mes = String(data.getMonth() + 1).padStart(2, "0");
+            const dia = String(data.getDate()).padStart(2, "0");
+
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        function desenharCalendario() {
+            calendario.replaceChildren();
+
+            const ano = mesAtual.getFullYear();
+            const mes = mesAtual.getMonth();
+
+            const cabecalho = document.createElement("div");
+            cabecalho.className = "cabecalho-calendario";
+
+            const titulo = document.createElement("h3");
+            titulo.textContent = mesAtual.toLocaleDateString("pt-PT", {
+                month: "long",
+                year: "numeric"
+            });
+
+            const navegacao = document.createElement("div");
+            navegacao.className = "navegacao-calendario";
+
+            const anterior = document.createElement("button");
+            anterior.type = "button";
+            anterior.className = "secundario";
+            anterior.textContent = "← Anterior";
+
+            anterior.addEventListener("click", () => {
+                mesAtual.setMonth(mesAtual.getMonth() - 1);
+                desenharCalendario();
+            });
+
+            const seguinte = document.createElement("button");
+            seguinte.type = "button";
+            seguinte.className = "secundario";
+            seguinte.textContent = "Seguinte →";
+
+            seguinte.addEventListener("click", () => {
+                mesAtual.setMonth(mesAtual.getMonth() + 1);
+                desenharCalendario();
+            });
+
+            navegacao.append(anterior, seguinte);
+            cabecalho.append(titulo, navegacao);
+
+            const grelha = document.createElement("div");
+            grelha.className = "grelha-calendario";
+
+            const diasSemana = [
+                "Segunda", "Terça", "Quarta", "Quinta",
+                "Sexta", "Sábado", "Domingo"
+            ];
+
+            diasSemana.forEach(dia => {
+                const elemento = document.createElement("div");
+                elemento.className = "dia-semana-calendario";
+                elemento.textContent = dia;
+                grelha.appendChild(elemento);
+            });
+
+            const primeiroDia = new Date(ano, mes, 1);
+            const diaSemanaInicial = (primeiroDia.getDay() + 6) % 7;
+
+            const inicioGrelha = new Date(
+                ano,
+                mes,
+                1 - diaSemanaInicial
+            );
+
+            const hoje = formatarData(new Date());
+
+            for (let i = 0; i < 42; i++) {
+                const data = new Date(
+                    inicioGrelha.getFullYear(),
+                    inicioGrelha.getMonth(),
+                    inicioGrelha.getDate() + i
+                );
+
+                const dataTexto = formatarData(data);
+
+                const celula = document.createElement("div");
+                celula.className = "celula-calendario";
+
+                if (data.getMonth() !== mes) {
+                    celula.classList.add("outro-mes");
+                }
+
+                if (dataTexto === hoje) {
+                    celula.classList.add("dia-atual-calendario");
+                }
+
+                const numeroDia = document.createElement("div");
+                numeroDia.className = "numero-dia-calendario";
+                numeroDia.textContent = data.getDate();
+
+                celula.appendChild(numeroDia);
+
+                const tarefasDoDia = (tarefas || []).filter(tarefa => {
+                    return (
+                        tarefa.data_inicio &&
+                        tarefa.data_fim &&
+                        tarefa.data_inicio <= dataTexto &&
+                        tarefa.data_fim >= dataTexto
+                    );
+                });
+
+                tarefasDoDia.forEach(tarefa => {
+                    const item = document.createElement("button");
+                    item.type = "button";
+                    item.className = "tarefa-calendario";
+                    item.textContent = tarefa.descricao;
+                    item.title = tarefa.descricao;
+
+                    const precedente = tarefa.depende_de_id
+                        ? tarefas.find(t => t.id === tarefa.depende_de_id)
+                        : null;
+
+                    const bloqueada = precedente &&
+                        precedente.estado !== "Concluída";
+
+                    if (bloqueada) {
+                        item.classList.add("tarefa-calendario-bloqueada");
+                        item.title = "Bloqueada — Aguarda: " + precedente.descricao;
+                    } else if (tarefa.estado === "Concluída") {
+                        item.classList.add("tarefa-calendario-concluida");
+                    } else if (
+                        tarefa.data_fim < hoje &&
+                        tarefa.estado !== "Concluída"
+                    ) {
+                        item.classList.add("tarefa-calendario-atrasada");
+                    } else if (tarefa.estado === "Em curso") {
+                        item.classList.add("tarefa-calendario-em-curso");
+                    } else {
+                        item.classList.add("tarefa-calendario-por-iniciar");
+                    }
+
+                    item.addEventListener("click", () => {
+                        mostrarFormularioTarefaPlaneamento(
+                            obra.id,
+                            tarefa,
+                            obra
+                        );
+                    });
+
+                    celula.appendChild(item);
+                });
+
+                grelha.appendChild(celula);
+            }
+
+            calendario.append(cabecalho, grelha);
+        }
+
+        desenharCalendario();
+        detalhe.appendChild(calendario);
+    }
+
+    function exportarPlaneamentoObraPDF(obra, tarefas, progressoGlobal) {
+        const jsPDF = window.jspdf?.jsPDF || window.jsPDF;
+
+        if (!jsPDF) {
+            mostrarMensagem("A biblioteca de PDF não está disponível.");
+            return;
+        }
+
+        const doc = new jsPDF();
+
+        const dados = obra.dados_origem || {};
+        const margem = 15;
+        const largura = 180;
+        let y = 20;
+
+        function verificarEspaco(altura) {
+            if (y + altura > 280) {
+                doc.addPage();
+                y = 20;
+            }
+        }
+
+        function adicionarTexto(rotulo, valor) {
+            const texto = String(valor || "Não indicado");
+            const linhas = doc.splitTextToSize(texto, largura - 5);
+            const altura = linhas.length * 5 + 9;
+
+            verificarEspaco(altura);
+
+            doc.setFont("helvetica", "bold");
+            doc.text(rotulo, margem, y);
+
+            y += 6;
+
+            doc.setFont("helvetica", "normal");
+            doc.text(linhas, margem, y);
+
+            y += linhas.length * 5 + 4;
+        }
+
+        // Cabeçalho
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(18);
+        doc.text("PLANEAMENTO DE OBRA", margem, y);
+
+        y += 12;
+
+        doc.setFontSize(11);
+        doc.text(
+            "Orçamento: " + (obra.numero_orcamento || "Sem número"),
+            margem,
+            y
+        );
+
+        y += 8;
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+
+        doc.text(
+            "Data de emissão: " + new Date().toLocaleDateString("pt-PT"),
+            margem,
+            y
+        );
+
+        y += 12;
+
+        // Dados da obra
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.text("IDENTIFICAÇÃO DA OBRA", margem, y);
+
+        y += 9;
+
+        doc.setFontSize(10);
+
+        adicionarTexto("Cliente:", dados.cliente);
+        adicionarTexto("Morada da obra:", dados.moradaObra);
+        adicionarTexto("Progresso global:", Math.round(progressoGlobal) + "%");
+        adicionarTexto("Total de tarefas:", tarefas.length);
+
+        // Lista de tarefas
+        y += 3;
+
+        verificarEspaco(15);
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(13);
+        doc.text("LISTA DE TAREFAS", margem, y);
+
+        y += 10;
+
+        doc.setFontSize(10);
+
+        if (!tarefas || tarefas.length === 0) {
+            doc.setFont("helvetica", "normal");
+            doc.text("Ainda não existem tarefas registadas.", margem, y);
+        } else {
+            tarefas.forEach((tarefa, indice) => {
+                const precedente = tarefa.depende_de_id
+                    ? tarefas.find(item => item.id === tarefa.depende_de_id)
+                    : null;
+
+                const dependencia = precedente
+                    ? precedente.descricao
+                    : "Nenhuma";
+
+                const bloqueada = precedente &&
+                    precedente.estado !== "Concluída";
+
+                const inicio = tarefa.data_inicio
+                    ? new Date(tarefa.data_inicio + "T00:00:00").toLocaleDateString("pt-PT")
+                    : "Não definido";
+
+                const fim = tarefa.data_fim
+                    ? new Date(tarefa.data_fim + "T00:00:00").toLocaleDateString("pt-PT")
+                    : "Não definido";
+
+                const observacoes = tarefa.observacoes || "Sem observações";
+
+                const campos = [
+                    "Tarefa " + (indice + 1) + ": " + tarefa.descricao,
+                    "Início: " + inicio,
+                    "Fim: " + fim,
+                    "Estado: " + tarefa.estado,
+                    "Progresso: " + tarefa.progresso + "%",
+                    "Depende de: " + dependencia,
+                    bloqueada ? "ATENÇÃO: Tarefa bloqueada" : "",
+                    "Observações: " + observacoes
+                ].filter(Boolean);
+
+                const linhas = [];
+
+                campos.forEach(campo => {
+                    const partes = doc.splitTextToSize(campo, largura - 5);
+                    linhas.push(...partes);
+                });
+
+                const altura = linhas.length * 5 + 12;
+
+                verificarEspaco(altura);
+
+                doc.setDrawColor(210, 218, 228);
+                doc.roundedRect(margem, y - 5, largura, altura, 2, 2);
+
+                doc.setFont("helvetica", "normal");
+
+                let posicaoY = y;
+
+                campos.forEach((campo, i) => {
+                    if (campo.startsWith("Tarefa ")) {
+                        doc.setFont("helvetica", "bold");
+                    } else {
+                        doc.setFont("helvetica", "normal");
+                    }
+
+                    const partes = doc.splitTextToSize(campo, largura - 10);
+                    doc.text(partes, margem + 4, posicaoY);
+                    posicaoY += partes.length * 5;
+                });
+
+                y += altura + 5;
+            });
+        }
+
+        // Numeração das páginas
+        const totalPaginas = doc.internal.getNumberOfPages();
+
+        for (let pagina = 1; pagina <= totalPaginas; pagina++) {
+            doc.setPage(pagina);
+            doc.setFontSize(8);
+            doc.setFont("helvetica", "normal");
+
+            doc.text(
+                "OrçaFácil | Planeamento de Obras | Página " +
+                pagina + " de " + totalPaginas,
+                margem,
+                290
+            );
+        }
+
+        const numero = (obra.numero_orcamento || "obra")
+            .toString()
+            .replace(/[^\w-]/g, "_");
+
+        doc.save("Planeamento_" + numero + ".pdf");
+
+        mostrarMensagem("Planeamento exportado para PDF com sucesso!");
+    }
+
+
+    async function mostrarTarefasPlaneamento(obra) {
+        const lista = document.getElementById("listaPlaneamentoObras");
+        const detalhe = document.getElementById("detalhePlaneamentoObra");
+
+        if (!detalhe) return;
+
+        if (lista) lista.hidden = true;
+
+        detalhe.hidden = false;
+        detalhe.replaceChildren();
+
+        const dados = obra.dados_origem || {};
+
+        const titulo = document.createElement("h3");
+        titulo.textContent =
+            "Planeamento — Orçamento " + (obra.numero_orcamento || "Sem número");
+
+        const cliente = document.createElement("p");
+        cliente.textContent = "Cliente: " + (dados.cliente || "Não indicado");
+
+        const voltar = document.createElement("button");
+        voltar.type = "button";
+        voltar.className = "secundario";
+        voltar.textContent = "Voltar às obras";
+
+        voltar.addEventListener("click", async () => {
+            detalhe.hidden = true;
+            if (lista) lista.hidden = false;
+            await mostrarListaPlaneamentoObras();
+        });
+
+        const botaoAdicionar = document.createElement("button");
+        botaoAdicionar.type = "button";
+        botaoAdicionar.className = "primario";
+        botaoAdicionar.textContent = "+ Adicionar tarefa";
+
+        botaoAdicionar.addEventListener("click", () => {
+            mostrarFormularioTarefaPlaneamento(obra.id, null, obra);
+        });
+
+
+        const botaoExportar = document.createElement("button");
+        botaoExportar.type = "button";
+        botaoExportar.className = "secundario";
+        botaoExportar.textContent = "Exportar planeamento PDF";
+
+        botaoExportar.addEventListener("click", () => {
+            exportarPlaneamentoObraPDF(
+                obra,
+                tarefas || [],
+                progressoGlobal
+            );
+        });
+
+        const tituloTarefas = document.createElement("h3");
+        tituloTarefas.textContent = "Tarefas da obra";
+
+        const listaTarefas = document.createElement("div");
+        listaTarefas.id = "listaTarefasPlaneamento";
+
+        detalhe.append(voltar, titulo, cliente);
+
+        const { data: tarefas, error } = await supabaseDados
+            .from("orcafacil_obras_tarefas")
+            .select("*")
+            .eq("obra_id", obra.id)
+            .order("data_inicio", { ascending: true });
+
+        if (error) {
+            console.error("Erro ao carregar tarefas:", error);
+            detalhe.append("Não foi possível carregar as tarefas.");
+            return;
+        }
+
+        const totalTarefas = tarefas?.length || 0;
+
+        const progressoGlobal = totalTarefas > 0
+            ? tarefas.reduce((soma, tarefa) => {
+                return soma + Math.min(
+                    100,
+                    Math.max(0, Number(tarefa.progresso) || 0)
+                );
+            }, 0) / totalTarefas
+            : 0;
+
+        const painelProgresso = document.createElement("div");
+        painelProgresso.className = "painel-progresso-global";
+
+        painelProgresso.innerHTML = `
+        <h3>Progresso global da obra</h3>
+        <div class="valor-progresso-global">
+            ${Math.round(progressoGlobal)}%
+        </div>
+        <div class="barra-progresso-tarefa">
+            <div class="barra-progresso-tarefa-preenchimento"
+                 style="width: ${progressoGlobal}%">
+            </div>
+        </div>
+        <p>${totalTarefas} tarefa(s) no planeamento</p>
+    `;
+
+        detalhe.append(painelProgresso);
+
+        // CRONOGRAMA DA OBRA
+
+        const tituloCronograma = document.createElement("h3");
+        tituloCronograma.textContent = "Cronograma da obra";
+
+        const cronograma = document.createElement("div");
+        cronograma.className = "cronograma-obra";
+
+        const tarefasComDatas = (tarefas || []).filter(tarefa =>
+            tarefa.data_inicio &&
+            tarefa.data_fim &&
+            !isNaN(Date.parse(tarefa.data_inicio)) &&
+            !isNaN(Date.parse(tarefa.data_fim)) &&
+            tarefa.data_fim >= tarefa.data_inicio
+        );
+
+        if (tarefasComDatas.length > 0) {
+            const inicioProjeto = Math.min(
+                ...tarefasComDatas.map(t => Date.parse(t.data_inicio + "T00:00:00"))
+            );
+
+            const fimProjeto = Math.max(
+                ...tarefasComDatas.map(t => Date.parse(t.data_fim + "T00:00:00"))
+            );
+
+            const duracaoProjeto = Math.max(
+                1,
+                Math.round((fimProjeto - inicioProjeto) / 86400000) + 1
+            );
+
+
+            const agora = new Date();
+
+            const hoje = new Date(
+                agora.getFullYear(),
+                agora.getMonth(),
+                agora.getDate()
+            ).getTime();
+
+            const hojeNoCronograma =
+                hoje >= inicioProjeto && hoje <= fimProjeto;
+
+            const posicaoHoje =
+                ((hoje - inicioProjeto) / 86400000) /
+                duracaoProjeto * 100;
+
+
+            tarefasComDatas.forEach(tarefa => {
+                const linha = document.createElement("div");
+                linha.className = "linha-cronograma";
+
+                const nome = document.createElement("div");
+                nome.className = "nome-tarefa-cronograma";
+                nome.textContent = tarefa.descricao;
+
+                const datas = document.createElement("div");
+                datas.className = "datas-tarefa-cronograma";
+                datas.textContent =
+                    new Date(tarefa.data_inicio + "T00:00:00").toLocaleDateString("pt-PT") +
+                    " – " +
+                    new Date(tarefa.data_fim + "T00:00:00").toLocaleDateString("pt-PT");
+
+                const faixa = document.createElement("div");
+                faixa.className = "faixa-cronograma";
+
+                const barra = document.createElement("div");
+                barra.className = "barra-cronograma";
+
+                const inicioTarefa = Date.parse(tarefa.data_inicio + "T00:00:00");
+                const fimTarefa = Date.parse(tarefa.data_fim + "T00:00:00");
+
+                const deslocamento =
+                    ((inicioTarefa - inicioProjeto) / 86400000) /
+                    duracaoProjeto * 100;
+
+                const duracao =
+                    (Math.round((fimTarefa - inicioTarefa) / 86400000) + 1) /
+                    duracaoProjeto * 100;
+
+                barra.style.left = deslocamento + "%";
+                barra.style.width = Math.max(duracao, 1) + "%";
+
+
+                const estadoTarefa = tarefa.estado;
+
+                // Verificar se a tarefa está bloqueada por uma dependência
+                const tarefaPrecedente = tarefa.depende_de_id
+                    ? tarefas.find(item => item.id === tarefa.depende_de_id)
+                    : null;
+
+                const tarefaBloqueada = tarefaPrecedente &&
+                    tarefaPrecedente.estado !== "Concluída";
+
+                if (estadoTarefa === "Concluída") {
+                    barra.classList.add("cronograma-concluido");
+                } else if (fimTarefa < hoje && estadoTarefa !== "Concluída") {
+                    barra.classList.add("cronograma-atrasado");
+                } else if (estadoTarefa === "Em curso") {
+                    barra.classList.add("cronograma-em-curso");
+                } else {
+                    barra.classList.add("cronograma-por-iniciar");
+                }
+
+                if (tarefaBloqueada) {
+                    barra.classList.add("cronograma-bloqueado");
+                    barra.title = "BLOQUEADA — Aguarda: " + tarefaPrecedente.descricao;
+                } else {
+                    barra.title = tarefa.descricao;
+                }
+
+                const percentagemTarefa = Math.min(
+                    100,
+                    Math.max(0, Number(tarefa.progresso) || 0)
+                );
+
+                barra.textContent = percentagemTarefa + "%";
+
+                faixa.appendChild(barra);
+
+
+                if (hojeNoCronograma) {
+                    const linhaHoje = document.createElement("div");
+                    linhaHoje.className = "linha-hoje-cronograma";
+                    linhaHoje.style.left = posicaoHoje + "%";
+                    linhaHoje.title = "Hoje";
+
+                    faixa.appendChild(linhaHoje);
+                }
+
+
+                linha.append(nome, datas, faixa);
+                cronograma.appendChild(linha);
+            });
+        } else {
+            cronograma.textContent =
+                "Ainda não existem tarefas com datas de início e fim definidas.";
+        }
+
+        detalhe.append(tituloCronograma, cronograma);
+
+        // Calendário mensal da obra
+
+        // Calendário mensal da obra, inicialmente escondido
+
+        const botaoCalendario = document.createElement("button");
+        botaoCalendario.type = "button";
+        botaoCalendario.className = "secundario";
+        botaoCalendario.textContent = "Mostrar calendário";
+
+        const areaCalendario = document.createElement("div");
+        areaCalendario.id = "areaCalendarioObras";
+        areaCalendario.hidden = true;
+
+        botaoCalendario.addEventListener("click", () => {
+            const vaiMostrar = areaCalendario.hidden;
+
+            areaCalendario.hidden = !vaiMostrar;
+
+            botaoCalendario.textContent = vaiMostrar
+                ? "Esconder calendário"
+                : "Mostrar calendário";
+
+            if (vaiMostrar && !areaCalendario.hasChildNodes()) {
+                mostrarCalendarioMensalObras(
+                    tarefas || [],
+                    areaCalendario,
+                    obra
+                );
+            }
+        });
+
+        detalhe.append(botaoCalendario, areaCalendario);
+
+
+        detalhe.append(
+            botaoAdicionar,
+            botaoExportar,
+            tituloTarefas,
+            listaTarefas
+        );
+
+        if (!tarefas || tarefas.length === 0) {
+            listaTarefas.textContent = "Ainda não existem tarefas nesta obra.";
+            return;
+        }
+
+        tarefas.forEach(tarefa => {
+            const cartao = document.createElement("article");
+            cartao.className = "cartao-obra";
+
+            // Verificar dependência da tarefa
+            const tarefaPrecedente = tarefa.depende_de_id
+                ? tarefas.find(item => item.id === tarefa.depende_de_id)
+                : null;
+
+            const tarefaBloqueada = tarefaPrecedente &&
+                tarefaPrecedente.estado !== "Concluída";
+
+            if (tarefaPrecedente) {
+                const avisoDependencia = document.createElement("p");
+
+                if (tarefaBloqueada) {
+                    avisoDependencia.textContent =
+                        "⛔ BLOQUEADA — Aguarda a conclusão de: " +
+                        tarefaPrecedente.descricao;
+
+                    avisoDependencia.style.background = "#fee2e2";
+                    avisoDependencia.style.color = "#991b1b";
+                } else {
+                    avisoDependencia.textContent =
+                        "✓ Dependência concluída: " +
+                        tarefaPrecedente.descricao;
+
+                    avisoDependencia.style.background = "#dcfce7";
+                    avisoDependencia.style.color = "#166534";
+                }
+
+                avisoDependencia.style.padding = "10px";
+                avisoDependencia.style.borderRadius = "8px";
+                avisoDependencia.style.fontWeight = "600";
+                avisoDependencia.style.margin = "10px 0";
+
+                cartao.appendChild(avisoDependencia);
+            }
+
+            const nome = document.createElement("h4");
+            nome.textContent = tarefa.descricao;
+
+            const datas = document.createElement("p");
+            datas.textContent =
+                "Início: " + (tarefa.data_inicio || "Não definido") +
+                " | Fim: " + (tarefa.data_fim || "Não definido");
+
+            const estado = document.createElement("p");
+            estado.textContent = "Estado: " + tarefa.estado;
+
+            const progresso = document.createElement("p");
+            progresso.textContent = "Progresso: " + tarefa.progresso + "%";
+
+            const barraProgresso = document.createElement("div");
+            barraProgresso.className = "barra-progresso-tarefa";
+
+            const preenchimentoProgresso = document.createElement("div");
+            preenchimentoProgresso.className =
+                "barra-progresso-tarefa-preenchimento";
+
+            const percentagem = Math.min(
+                100,
+                Math.max(0, Number(tarefa.progresso) || 0)
+            );
+
+            preenchimentoProgresso.style.width = percentagem + "%";
+            barraProgresso.appendChild(preenchimentoProgresso);
+
+            const observacoes = document.createElement("p");
+            observacoes.textContent =
+                "Observações: " + (tarefa.observacoes || "Sem observações");
+
+            const botaoEditar = document.createElement("button");
+            botaoEditar.type = "button";
+            botaoEditar.className = "secundario";
+            botaoEditar.textContent = "Editar tarefa";
+
+            botaoEditar.addEventListener("click", () => {
+                mostrarFormularioTarefaPlaneamento(obra.id, tarefa, obra);
+            });
+
+            const botaoEliminar = document.createElement("button");
+            botaoEliminar.type = "button";
+            botaoEliminar.className = "secundario";
+            botaoEliminar.textContent = "Eliminar tarefa";
+
+            botaoEliminar.addEventListener("click", async () => {
+                const confirmar = confirm(
+                    "Tens a certeza de que pretendes eliminar esta tarefa?"
+                );
+
+                if (!confirmar) return;
+
+                botaoEliminar.disabled = true;
+
+                try {
+                    const { error } = await supabaseDados
+                        .from("orcafacil_obras_tarefas")
+                        .delete()
+                        .eq("id", tarefa.id)
+                        .eq("obra_id", obra.id);
+
+                    if (error) throw error;
+
+                    mostrarMensagem("Tarefa eliminada com sucesso!");
+                    await mostrarTarefasPlaneamento(obra);
+
+                } catch (erro) {
+                    console.error("Erro ao eliminar tarefa:", erro);
+                    mostrarMensagem(
+                        "Não foi possível eliminar a tarefa: " + erro.message
+                    );
+                    botaoEliminar.disabled = false;
+                }
+            });
+
+            cartao.append(
+                nome,
+                datas,
+                estado,
+                progresso,
+                barraProgresso,
+                observacoes,
+                botaoEditar,
+                botaoEliminar
+            );
+
+            listaTarefas.appendChild(cartao);
+        });
+    }
+
+
+    async function mostrarFormularioTarefaPlaneamento(obraId, tarefa = null, obra = null) {
+        const detalhe = document.getElementById("detalhePlaneamentoObra");
+
+        if (!detalhe) return;
+
+        const formularioAnterior = document.getElementById("formularioTarefaPlaneamento");
+
+        if (formularioAnterior) {
+            formularioAnterior.remove();
+        }
+
+        // Carregar tarefas da mesma obra para criar as dependências
+        const { data: tarefasExistentes, error: erroTarefas } = await supabaseDados
+            .from("orcafacil_obras_tarefas")
+            .select("id, descricao, depende_de_id")
+            .eq("obra_id", obraId);
+
+        if (erroTarefas) {
+            console.error("Erro ao carregar tarefas:", erroTarefas);
+            mostrarMensagem("Não foi possível carregar as tarefas existentes.");
+            return;
+        }
+
+        const tarefas = tarefasExistentes || [];
+
+        // Identificar tarefas que não podem ser selecionadas
+        // porque criariam uma dependência circular
+        const tarefasBloqueadas = new Set();
+
+        if (tarefa) {
+            let idsParaVerificar = [tarefa.id];
+
+            while (idsParaVerificar.length > 0) {
+                const idAtual = idsParaVerificar.shift();
+
+                tarefas.forEach(item => {
+                    if (
+                        item.depende_de_id === idAtual &&
+                        !tarefasBloqueadas.has(item.id)
+                    ) {
+                        tarefasBloqueadas.add(item.id);
+                        idsParaVerificar.push(item.id);
+                    }
+                });
+            }
+        }
+
+        const formulario = document.createElement("div");
+        formulario.id = "formularioTarefaPlaneamento";
+        formulario.className = "formulario-pagamento-obra";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = tarefa ? "Editar tarefa" : "Nova tarefa";
+
+        const campoDescricao = document.createElement("input");
+        campoDescricao.type = "text";
+        campoDescricao.placeholder = "Descrição da tarefa";
+        campoDescricao.value = tarefa?.descricao || "";
+        campoDescricao.required = true;
+
+        const campoInicio = document.createElement("input");
+        campoInicio.type = "date";
+        campoInicio.value = tarefa?.data_inicio || "";
+
+        const campoFim = document.createElement("input");
+        campoFim.type = "date";
+        campoFim.value = tarefa?.data_fim || "";
+
+        // Campo de dependência
+        const labelDependencia = document.createElement("label");
+        labelDependencia.textContent = "Depende da tarefa";
+
+        const campoDependencia = document.createElement("select");
+
+        const opcaoNenhuma = document.createElement("option");
+        opcaoNenhuma.value = "";
+        opcaoNenhuma.textContent = "Nenhuma dependência";
+        campoDependencia.appendChild(opcaoNenhuma);
+
+        tarefas.forEach(item => {
+            if (item.id === tarefa?.id || tarefasBloqueadas.has(item.id)) {
+                return;
+            }
+
+            const opcao = document.createElement("option");
+            opcao.value = item.id;
+            opcao.textContent = item.descricao;
+
+            if (item.id === tarefa?.depende_de_id) {
+                opcao.selected = true;
+            }
+
+            campoDependencia.appendChild(opcao);
+        });
+
+        const campoEstado = document.createElement("select");
+
+        ["Por iniciar", "Em curso", "Concluída"].forEach(estado => {
+            const opcao = document.createElement("option");
+            opcao.value = estado;
+            opcao.textContent = estado;
+
+            if ((tarefa?.estado || "Por iniciar") === estado) {
+                opcao.selected = true;
+            }
+
+            campoEstado.appendChild(opcao);
+        });
+
+        const campoProgresso = document.createElement("input");
+        campoProgresso.type = "number";
+        campoProgresso.min = "0";
+        campoProgresso.max = "100";
+        campoProgresso.value = tarefa?.progresso ?? 0;
+        campoProgresso.placeholder = "Progresso (%)";
+
+        campoEstado.addEventListener("change", () => {
+
+            const dependenciaId = campoDependencia.value;
+
+            const tarefaPrecedente = dependenciaId
+                ? tarefas.find(item => item.id === dependenciaId)
+                : null;
+
+            const dependenciaConcluida =
+                !tarefaPrecedente ||
+                tarefaPrecedente.estado === "Concluída";
+
+            if (
+                !dependenciaConcluida &&
+                campoEstado.value !== "Por iniciar"
+            ) {
+                mostrarMensagem(
+                    "Esta tarefa está bloqueada. Primeiro tens de concluir: " +
+                    tarefaPrecedente.descricao
+                );
+
+                campoEstado.value = "Por iniciar";
+                campoProgresso.value = 0;
+                return;
+            }
+
+            if (campoEstado.value === "Concluída") {
+                campoProgresso.value = 100;
+            } else if (campoEstado.value === "Por iniciar") {
+                campoProgresso.value = 0;
+            }
+        });
+
+        const campoObservacoes = document.createElement("textarea");
+        campoObservacoes.placeholder = "Observações (opcional)";
+        campoObservacoes.value = tarefa?.observacoes || "";
+
+        const guardar = document.createElement("button");
+        guardar.type = "button";
+        guardar.className = "primario";
+        guardar.textContent = tarefa ? "Guardar alterações" : "Guardar tarefa";
+
+        const cancelar = document.createElement("button");
+        cancelar.type = "button";
+        cancelar.className = "secundario";
+        cancelar.textContent = "Cancelar";
+
+        cancelar.addEventListener("click", () => {
+            formulario.remove();
+        });
+
+        guardar.addEventListener("click", async () => {
+            const descricao = campoDescricao.value.trim();
+            const progresso = Number(campoProgresso.value);
+
+            if (!descricao) {
+                mostrarMensagem("Indica a descrição da tarefa.");
+                return;
+            }
+
+            if (
+                campoProgresso.value.trim() === "" ||
+                !Number.isFinite(progresso) ||
+                progresso < 0 ||
+                progresso > 100
+            ) {
+                mostrarMensagem("O progresso deve estar entre 0 e 100.");
+                return;
+            }
+
+            if (
+                campoInicio.value &&
+                campoFim.value &&
+                campoFim.value < campoInicio.value
+            ) {
+                mostrarMensagem("A data de fim não pode ser anterior à data de início.");
+                return;
+            }
+
+            const dependenciaId = campoDependencia.value;
+
+            const tarefaPrecedente = dependenciaId
+                ? tarefas.find(item => item.id === dependenciaId)
+                : null;
+
+            if (
+                tarefaPrecedente &&
+                tarefaPrecedente.estado !== "Concluída" &&
+                campoEstado.value !== "Por iniciar"
+            ) {
+                mostrarMensagem(
+                    "Não podes iniciar esta tarefa. Primeiro tens de concluir: " +
+                    tarefaPrecedente.descricao
+                );
+                return;
+            }
+
+            guardar.disabled = true;
+
+            try {
+                const dadosTarefa = {
+                    descricao: descricao,
+                    data_inicio: campoInicio.value || null,
+                    data_fim: campoFim.value || null,
+                    estado: campoEstado.value,
+                    progresso: progresso,
+                    observacoes: campoObservacoes.value.trim() || null,
+                    depende_de_id: campoDependencia.value || null,
+                    updated_at: new Date().toISOString()
+                };
+
+                let error;
+
+                if (tarefa) {
+                    const resultado = await supabaseDados
+                        .from("orcafacil_obras_tarefas")
+                        .update(dadosTarefa)
+                        .eq("id", tarefa.id)
+                        .eq("obra_id", obraId);
+
+                    error = resultado.error;
+                } else {
+                    const { data: utilizador, error: erroUtilizador } =
+                        await supabaseDados.auth.getUser();
+
+                    if (erroUtilizador || !utilizador.user) {
+                        throw new Error("Não foi possível identificar a conta.");
+                    }
+
+                    const resultado = await supabaseDados
+                        .from("orcafacil_obras_tarefas")
+                        .insert({
+                            ...dadosTarefa,
+                            user_id: utilizador.user.id,
+                            obra_id: obraId
+                        });
+
+                    error = resultado.error;
+                }
+
+                if (error) throw error;
+
+                mostrarMensagem(
+                    tarefa
+                        ? "Tarefa atualizada com sucesso!"
+                        : "Tarefa guardada com sucesso!"
+                );
+
+                if (obra) {
+                    await mostrarTarefasPlaneamento(obra);
+                } else {
+                    const tituloAtual = detalhe.querySelector("h3");
+
+                    const numero = tituloAtual
+                        ? tituloAtual.textContent.replace("Planeamento — Orçamento ", "")
+                        : "";
+
+                    await mostrarTarefasPlaneamento({
+                        id: obraId,
+                        numero_orcamento: numero,
+                        dados_origem: {}
+                    });
+                }
+
+            } catch (erro) {
+                console.error("Erro ao guardar tarefa:", erro);
+                mostrarMensagem("Não foi possível guardar a tarefa: " + erro.message);
+                guardar.disabled = false;
+            }
+        });
+
+        formulario.append(
+            titulo,
+            campoDescricao,
+            campoInicio,
+            campoFim,
+            labelDependencia,
+            campoDependencia,
+            campoEstado,
+            campoProgresso,
+            campoObservacoes,
+            guardar,
+            cancelar
+        );
+
+        const botaoAdicionar = Array.from(detalhe.querySelectorAll("button"))
+            .find(botao => botao.textContent.trim() === "+ Adicionar tarefa");
+
+        if (botaoAdicionar) {
+            botaoAdicionar.insertAdjacentElement("afterend", formulario);
+        } else {
+            detalhe.appendChild(formulario);
+        }
+    }
+
+
+    async function abrirFichaObra(obra) {
+        const lista = document.getElementById("listaObras");
+        const detalhe = document.getElementById("detalheObra");
+
+        if (!lista || !detalhe || !obra) return;
+
+        try {
+            // Consultar a obra e obter os dados sincronizados.
+            const { data: registoObra, error: erroObra } =
+                await supabaseDados
+                    .from("orcafacil_obras")
+                    .select(`
+                    orcamento_id,
+                    estado_obra,
+                    dados_origem,
+                    dados_atualizados,
+                    dados_estimados_inicio,
+                    iniciada_em
+                `)
+                    .eq("id", obra.id)
+                    .single();
+
+            if (erroObra) throw erroObra;
+
+            // Os dados sincronizados da obra têm prioridade.
+            let dados = registoObra.dados_atualizados;
+
+            // Se ainda não houver dados sincronizados,
+            // consultar o orçamento atual.
+            if (!dados || Object.keys(dados).length === 0) {
+                const { data: registoOrcamento, error: erroOrcamento } =
+                    await supabaseDados
+                        .from("orcafacil_orcamentos")
+                        .select("dados")
+                        .eq("id", registoObra.orcamento_id)
+                        .single();
+
+                if (erroOrcamento) throw erroOrcamento;
+
+                dados = registoOrcamento.dados || {};
+            }
+
+            // Última alternativa: fotografia original da obra.
+            if (!dados || Object.keys(dados).length === 0) {
+                dados = registoObra.dados_origem || {};
+            }
+
+            detalhe.replaceChildren();
+
+            const titulo = document.createElement("h2");
+            titulo.textContent =
+                "Ficha da obra — " +
+                (obra.numero_orcamento || "Sem número");
+
+            detalhe.appendChild(titulo);
+
+            const campos = [
+                ["Cliente", dados.cliente],
+                ["Morada da obra", dados.moradaObra],
+                ["Empresa", dados.empresa],
+                ["NIF", dados.nifEmpresa || dados.nif],
+                ["Contacto", dados.contacto],
+                ["Número do orçamento", dados.numero],
+                ["Data do orçamento", dados.data],
+                ["Estado da obra", registoObra.estado_obra],
+                ["Condições e observações", dados.notas]
+            ];
+
+            campos.forEach(([nome, valor]) => {
+                const linha = document.createElement("p");
+                linha.textContent =
+                    nome + ": " + (valor || "Não indicado");
+
+                detalhe.appendChild(linha);
+            });
+
+            const tituloTrabalhos = document.createElement("h3");
+            tituloTrabalhos.textContent = "Trabalhos da obra";
+            detalhe.appendChild(tituloTrabalhos);
+
+            const tabela = document.createElement("table");
+            tabela.className = "tabela-trabalhos-obra";
+
+            const cabecalho = document.createElement("thead");
+            const linhaCabecalho = document.createElement("tr");
+
+            [
+                "Descrição",
+                "Quantidade",
+                "Preço unitário",
+                "Valor s/ IVA",
+                "IVA",
+                "Total c/ IVA",
+                "Custo previsto"
+            ].forEach(texto => {
+                const th = document.createElement("th");
+                th.textContent = texto;
+                linhaCabecalho.appendChild(th);
+            });
+
+            cabecalho.appendChild(linhaCabecalho);
+            tabela.appendChild(cabecalho);
+
+            const corpo = document.createElement("tbody");
+
+            const formatarEuros = valor =>
+                Number(valor || 0).toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "EUR"
+                });
+
+            const items = Array.isArray(dados.items)
+                ? dados.items
+                : [];
+
+            items.forEach(item => {
+                const linha = document.createElement("tr");
+
+                const base = Number(item.base ?? (
+                    Number(item.quantidade || 0) *
+                    Number(item.preco || 0)
+                ));
+
+                const iva = Number(item.iva ?? (
+                    base * Number(item.taxa || 0) / 100
+                ));
+
+                const total = base + iva;
+
+                const valores = [
+                    item.descricao || "",
+                    (item.quantidade || 0) + " " +
+                    (item.unidade || "un."),
+                    formatarEuros(item.preco),
+                    formatarEuros(base),
+                    (item.taxa || 0) + "%",
+                    formatarEuros(total),
+                    formatarEuros(item.custoTotal)
+                ];
+
+                valores.forEach(valor => {
+                    const td = document.createElement("td");
+                    td.textContent = String(valor);
+                    linha.appendChild(td);
+                });
+
+                corpo.appendChild(linha);
+            });
+
+            tabela.appendChild(corpo);
+            detalhe.appendChild(tabela);
+
+            if (items.length === 0) {
+                const aviso = document.createElement("p");
+                aviso.textContent =
+                    "Não existem trabalhos registados neste orçamento.";
+
+                detalhe.appendChild(aviso);
+            }
+
+            const voltar = document.createElement("button");
+            voltar.type = "button";
+            voltar.className = "secundario";
+            voltar.textContent = "Voltar às obras";
+
+            voltar.addEventListener("click", () => {
+                detalhe.hidden = true;
+                lista.hidden = false;
+            });
+
+            detalhe.appendChild(voltar);
+
+            lista.hidden = true;
+            detalhe.hidden = false;
+
+            // Utilizar os mesmos dados na análise financeira.
+            await mostrarResumoFinanceiroObra({
+                ...obra,
+                ...registoObra,
+                dados_atualizados: dados
+            });
+
+            await mostrarTrabalhosAdicionais(obra.id);
+
+            await mostrarCustosReaisObra(obra.id);
+
+            await mostrarPagamentosObra(obra.id);
+
+        } catch (erro) {
+            console.error("Erro ao abrir ficha da obra:", erro);
+
+            mostrarMensagem(
+                "Não foi possível carregar a ficha da obra: " +
+                erro.message
+            );
+        }
+    }
+
+
+
+    async function mostrarResumoFinanceiroObra(obra) {
+        const detalhe = document.getElementById("detalheObra");
+        if (!detalhe || !obra) return;
+
+        const dadosOrigem = obra.dados_origem || {};
+        const dadosVenda = obra.dados_atualizados || dadosOrigem;
+
+        // Se a obra já foi iniciada, utiliza a fotografia dos custos
+        // guardada nesse momento. Se ainda estiver planeada,
+        // utiliza os dados atuais do orçamento.
+        const dadosEstimados =
+            obra.dados_estimados_inicio || dadosVenda;
+
+        const trabalhosOriginais = Array.isArray(dadosEstimados.items)
+            ? dadosEstimados.items
+            : [];
+
+        const trabalhosAtuais = Array.isArray(dadosVenda.items)
+            ? dadosVenda.items
+            : [];
+        // Consultar trabalhos adicionais da obra
+        const { data: trabalhosAdicionais, error: erroAdicionais } =
+            await supabaseDados
+                .from("orcafacil_obras_adicionais")
+                .select("dados")
+                .eq("obra_id", obra.id);
+
+        if (erroAdicionais) {
+            console.error(
+                "Erro ao consultar trabalhos adicionais:",
+                erroAdicionais
+            );
+
+            mostrarMensagem(
+                "Não foi possível calcular os trabalhos adicionais."
+            );
+
+            return;
+        }
+
+        const adicionais = (trabalhosAdicionais || [])
+            .map(registo => registo.dados || {});
+
+        const valorVendaAdicional = adicionais.reduce(
+            (total, item) => total + Number(
+                item.base ??
+                (Number(item.quantidade || 0) * Number(item.preco || 0))
+            ),
+            0
+        );
+
+        const custoPrevistoAdicional = adicionais.reduce(
+            (total, item) => total + Number(item.custoTotal || 0),
+            0
+        );
+
+        const euros = valor =>
+            Number(valor || 0).toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        // Valor de venda atualizado, sem IVA
+        const valorVenda = trabalhosAtuais.reduce((total, item) => {
+            const base = Number(
+                item.base ??
+                (Number(item.quantidade || 0) *
+                    Number(item.preco || 0))
+            );
+
+            return total + base;
+        }, valorVendaAdicional);
+
+        // Verificar se todos os trabalhos originais têm custo estimado
+        const custosEstimadosCompletos =
+            trabalhosOriginais.length > 0 &&
+            trabalhosOriginais.every(item =>
+                (item.custo !== undefined &&
+                    item.custo !== null &&
+                    item.custo !== "") ||
+                (item.custoTotal !== undefined &&
+                    item.custoTotal !== null &&
+                    item.custoTotal !== "")
+            );
+
+        // Calcular custos estimados a partir do orçamento original
+        const totalEstimado = trabalhosOriginais.reduce((total, item) => {
+            const custoLinha =
+                item.custoTotal !== undefined &&
+                    item.custoTotal !== null &&
+                    item.custoTotal !== ""
+                    ? Number(item.custoTotal)
+                    : Number(item.quantidade || 0) *
+                    Number(item.custo || 0);
+
+            return total + custoLinha;
+        }, 0);
+
+        // Calcular os custos previstos dos trabalhos atuais
+        const custoPrevistoTrabalhosAtuais = trabalhosAtuais.reduce(
+            (total, item) => {
+                const custoLinha =
+                    item.custoTotal !== undefined &&
+                        item.custoTotal !== null &&
+                        item.custoTotal !== ""
+                        ? Number(item.custoTotal)
+                        : Number(item.quantidade || 0) *
+                        Number(item.custo || 0);
+
+                return total + custoLinha;
+            },
+            0
+        );
+
+        // Somar os custos previstos dos trabalhos adicionais
+        const totalCustosPrevistosAtuais =
+            custoPrevistoTrabalhosAtuais + custoPrevistoAdicional;
+        const lucroPrevisto =
+            valorVenda - totalCustosPrevistosAtuais;
+
+        const margemPrevista = valorVenda > 0
+            ? (lucroPrevisto / valorVenda) * 100
+            : 0;
+
+        // Consultar os custos reais registados na obra
+        const { data: custosReais, error } = await supabaseDados
+            .from("orcafacil_obras_custos")
+            .select("valor_total")
+            .eq("obra_id", obra.id);
+
+        if (error) {
+            console.error("Erro ao consultar custos reais:", error);
+            mostrarMensagem(
+                "Não foi possível calcular os custos reais: " + error.message
+            );
+            return;
+        }
+
+        const totalReal = (custosReais || []).reduce(
+            (total, custo) => total + Number(custo.valor_total || 0),
+            0
+        );
+
+        const existemCustosReais =
+            Array.isArray(custosReais) &&
+            custosReais.length > 0;
+
+        // Lucro real acumulado (provisório durante a execução)
+        const lucroReal = existemCustosReais
+            ? valorVenda - totalReal
+            : null;
+
+        const margemReal = existemCustosReais && valorVenda > 0
+            ? (lucroReal / valorVenda) * 100
+            : null;
+
+        // Diferença entre custos reais acumulados e estimados
+        const desvioCustos = custosEstimadosCompletos && existemCustosReais
+            ? totalReal - totalEstimado
+            : null;
+
+        const desvioCustosAtualizados = existemCustosReais
+            ? totalReal - totalCustosPrevistosAtuais
+            : null;
+
+        // Remover resumo anterior
+        const secaoAnterior =
+            document.getElementById("resumoFinanceiroObra");
+
+        if (secaoAnterior) secaoAnterior.remove();
+
+        const secao = document.createElement("section");
+        secao.id = "resumoFinanceiroObra";
+
+        const cabecalhoResumo = document.createElement("div");
+        cabecalhoResumo.style.display = "flex";
+        cabecalhoResumo.style.alignItems = "center";
+        cabecalhoResumo.style.gap = "10px";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Resumo financeiro da obra";
+
+        const botaoAjuda = document.createElement("button");
+        botaoAjuda.type = "button";
+        botaoAjuda.textContent = "?";
+        botaoAjuda.title = "Como são calculados os valores?";
+        botaoAjuda.className = "secundario";
+        botaoAjuda.style.borderRadius = "50%";
+        botaoAjuda.style.width = "30px";
+        botaoAjuda.style.height = "30px";
+        botaoAjuda.style.padding = "0";
+
+        cabecalhoResumo.appendChild(titulo);
+
+        botaoAjuda.addEventListener("click", () => {
+
+            // Evitar abrir várias janelas
+            const janelaAnterior = document.getElementById("janelaAjudaObra");
+            if (janelaAnterior) janelaAnterior.remove();
+
+            // Fundo escurecido
+            const fundo = document.createElement("div");
+            fundo.id = "janelaAjudaObra";
+
+            fundo.style.cssText = `
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        z-index: 99999;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        overflow-y: auto;
+    `;
+
+            // Janela principal
+            const janela = document.createElement("div");
+
+            janela.style.cssText = `
+        background: white;
+        color: #222;
+        width: 100%;
+        max-width: 700px;
+        max-height: 85vh;
+        overflow-y: auto;
+        padding: 28px;
+        border-radius: 12px;
+        box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+        position: relative;
+        font-family: Arial, sans-serif;
+        line-height: 1.6;
+    `;
+
+            janela.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:15px; margin-bottom:15px;">
+            <h2 style="margin:0;">Como funciona a gestão financeira da obra?</h2>
+
+            <button type="button" id="fecharAjudaObra"
+                style="font-size:24px; border:none; background:none; cursor:pointer; color:#555;">
+                &times;
+            </button>
+        </div>
+
+        <p style="color:#555;">
+            O OrçaFácil acompanha a rentabilidade da obra através dos
+            trabalhos contratados, dos custos previstos e das despesas
+            efetivamente registadas.
+        </p>
+
+        <hr>
+
+        <h3>1. Rentabilidade prevista</h3>
+
+        <p>
+            Mostra quanto se espera ganhar com a obra, tendo em conta
+            os trabalhos e as quantidades atualmente registados,
+            incluindo os trabalhos adicionais.
+        </p>
+
+        <div style="background:#f3f5f7; padding:16px; border-radius:8px;">
+            <strong>Exemplo:</strong>
+
+            <p>Valor de venda atual: 5.000 €</p>
+            <p>Custos previstos atuais: 3.000 €</p>
+
+            <hr>
+
+            <p><strong>Lucro previsto:</strong> 5.000 € - 3.000 € = 2.000 €</p>
+            <p><strong>Margem prevista:</strong> 2.000 € / 5.000 € × 100 = 40%</p>
+        </div>
+
+        <h3>2. Rentabilidade real</h3>
+
+        <p>
+            Apresenta os valores calculados com base nas despesas
+            efetivamente registadas durante a execução da obra.
+        </p>
+
+        <div style="background:#f3f5f7; padding:16px; border-radius:8px;">
+            <strong>Exemplo:</strong>
+
+            <p>Valor de venda atual: 5.000 €</p>
+            <p>Custos reais acumulados: 1.200 €</p>
+
+            <hr>
+
+            <p><strong>Lucro real acumulado:</strong> 5.000 € - 1.200 € = 3.800 €</p>
+            <p><strong>Margem real acumulada:</strong> 3.800 € / 5.000 € × 100 = 76%</p>
+        </div>
+
+        <h3>3. Controlo de custos</h3>
+
+        <p>
+            Compara os custos reais acumulados com os custos previstos
+            para a execução dos trabalhos.
+        </p>
+
+        <div style="background:#f3f5f7; padding:16px; border-radius:8px;">
+            <strong>Exemplo:</strong>
+
+            <p>Custos reais acumulados: 1.200 €</p>
+            <p>Custos previstos atuais: 3.000 €</p>
+
+            <hr>
+
+            <p><strong>Desvio:</strong> 1.200 € - 3.000 € = -1.800 €</p>
+
+            <p style="color:#16803c;">
+                Um valor negativo significa que os custos reais
+                acumulados são inferiores aos custos previstos.
+            </p>
+
+            <p style="color:#c0392b;">
+                Um valor positivo significa que os custos reais
+                acumulados ultrapassam os custos previstos.
+            </p>
+        </div>
+
+        <h3>4. Trabalhos adicionais</h3>
+
+        <p>
+            Os trabalhos adicionais representam novos trabalhos
+            acordados com o cliente. Aumentam o valor de venda da obra
+            e os custos previstos, sendo considerados nos cálculos
+            da rentabilidade.
+        </p>
+
+        <h3>5. Registo de custos reais</h3>
+
+        <p>
+            Sempre que regista uma despesa, o seu valor é acrescentado
+            aos custos reais acumulados da obra.
+        </p>
+
+        <div style="background:#fff8e6; padding:14px; border-radius:8px;">
+            <strong>Importante:</strong>
+            <p style="margin-bottom:0;">
+                Enquanto a obra estiver em execução, o lucro real
+                e o desvio são valores provisórios. O resultado final
+                depende de todas as despesas terem sido registadas.
+            </p>
+        </div>
+
+        <div style="text-align:right; margin-top:24px;">
+            <button type="button" id="fecharAjudaObraFinal"
+                class="secundario">
+                Fechar
+            </button>
+        </div>
+    `;
+
+            fundo.appendChild(janela);
+            document.body.appendChild(fundo);
+
+            // Fechar a janela
+            const fecharJanela = () => fundo.remove();
+
+            janela.querySelector("#fecharAjudaObra")
+                .addEventListener("click", fecharJanela);
+
+            janela.querySelector("#fecharAjudaObraFinal")
+                .addEventListener("click", fecharJanela);
+
+            // Fechar ao clicar fora da janela
+            fundo.addEventListener("click", (evento) => {
+                if (evento.target === fundo) {
+                    fecharJanela();
+                }
+            });
+
+            // Fechar com a tecla Escape
+            const fecharComEscape = (evento) => {
+                if (evento.key === "Escape") {
+                    fecharJanela();
+                    document.removeEventListener("keydown", fecharComEscape);
+                }
+            };
+
+            document.addEventListener("keydown", fecharComEscape);
+        });
+
+
+        cabecalhoResumo.appendChild(botaoAjuda);
+        secao.appendChild(cabecalhoResumo);
+        const tituloPrevisto = document.createElement("h4");
+        tituloPrevisto.textContent = "Rentabilidade prevista";
+        secao.appendChild(tituloPrevisto);
+
+        const indicadoresPrevistos = [
+            ["Valor de venda atual", euros(valorVenda)],
+            ["Custos previstos atuais", euros(totalCustosPrevistosAtuais)],
+            ["Lucro previsto", euros(lucroPrevisto)],
+            ["Margem prevista", margemPrevista.toFixed(2).replace(".", ",") + "%"]
+        ];
+
+        indicadoresPrevistos.forEach(([nome, valor]) => {
+            const linha = document.createElement("p");
+            linha.textContent = nome + ": " + valor;
+            secao.appendChild(linha);
+        });
+
+        const tituloReal = document.createElement("h4");
+        tituloReal.textContent = "Rentabilidade real";
+        secao.appendChild(tituloReal);
+
+        const indicadoresReais = [
+            ["Custos reais acumulados", existemCustosReais
+                ? euros(totalReal)
+                : "Ainda sem custos registados"],
+            ["Lucro real acumulado", existemCustosReais
+                ? euros(lucroReal)
+                : "Por calcular"],
+            ["Margem real acumulada", margemReal !== null
+                ? margemReal.toFixed(2).replace(".", ",") + "%"
+                : "Por calcular"]
+        ];
+
+        indicadoresReais.forEach(([nome, valor]) => {
+            const linha = document.createElement("p");
+            linha.textContent = nome + ": " + valor;
+            secao.appendChild(linha);
+        });
+
+        const tituloDesvio = document.createElement("h4");
+        tituloDesvio.textContent = "Controlo de custos";
+        secao.appendChild(tituloDesvio);
+
+
+        // Desvio face à previsão atualizada
+        const linhaDesvioAtualizado = document.createElement("p");
+
+        if (desvioCustosAtualizados === null) {
+            linhaDesvioAtualizado.textContent =
+                "Desvio face à previsão atualizada: Por calcular";
+        } else {
+            linhaDesvioAtualizado.textContent =
+                "Desvio face à previsão atualizada: " +
+                euros(desvioCustosAtualizados) +
+                (desvioCustosAtualizados > 0
+                    ? " — acima do previsto"
+                    : desvioCustosAtualizados < 0
+                        ? " — abaixo do previsto"
+                        : " — dentro do previsto");
+        }
+
+        secao.appendChild(linhaDesvioAtualizado);
+
+        const nota = document.createElement("p");
+        nota.textContent =
+            "Nota: o lucro real e o desvio são valores acumulados e provisórios enquanto a obra estiver em execução.";
+        secao.appendChild(nota);
+
+        const tabela = detalhe.querySelector(".tabela-trabalhos-obra");
+
+        if (tabela) {
+            detalhe.insertBefore(secao, tabela);
+        } else {
+            detalhe.appendChild(secao);
+        }
+    }
+
+
+    async function mostrarCustosReaisObra(obraId) {
+        const detalhe = document.getElementById("detalheObra");
+        if (!detalhe || !obraId) return;
+
+        const secaoAnterior = document.getElementById("secaoCustosObra");
+        if (secaoAnterior) secaoAnterior.remove();
+
+        const secao = document.createElement("section");
+        secao.id = "secaoCustosObra";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Custos reais da obra";
+        secao.appendChild(titulo);
+
+        const botaoAdicionar = document.createElement("button");
+        botaoAdicionar.type = "button";
+        botaoAdicionar.textContent = "+ Adicionar custo";
+        botaoAdicionar.className = "primario";
+
+        botaoAdicionar.addEventListener("click", () => {
+            mostrarFormularioCusto(obraId);
+        });
+
+        secao.appendChild(botaoAdicionar);
+
+
+        const lista = document.createElement("div");
+        lista.id = "listaCustosObra";
+        lista.textContent = "A carregar custos...";
+        secao.appendChild(lista);
+
+        detalhe.appendChild(secao);
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_obras_custos")
+            .select(`
+            id,
+            categoria,
+            descricao,
+            fornecedor,
+            data_custo,
+            quantidade,
+            unidade,
+            custo_unitario,
+            valor_total,
+            observacoes
+        `)
+            .eq("obra_id", obraId)
+            .order("data_custo", { ascending: false });
+
+        if (error) {
+            console.error("Erro ao carregar custos:", error);
+            lista.textContent = "Não foi possível carregar os custos: " + error.message;
+            return;
+        }
+
+        lista.replaceChildren();
+
+        const euros = valor =>
+            Number(valor || 0).toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        if (!data || data.length === 0) {
+            lista.textContent = "Ainda não existem custos registados nesta obra.";
+            return;
+        }
+
+        let totalCustos = 0;
+
+        const totaisPorCategoria = {
+            "Material": 0,
+            "Mão de obra": 0,
+            "Subempreitada": 0,
+            "Outra despesa": 0
+        };
+
+        data.forEach(custo => {
+            totalCustos += Number(custo.valor_total || 0);
+            const categoria = Object.hasOwn(
+                totaisPorCategoria,
+                custo.categoria
+            )
+                ? custo.categoria
+                : "Outra despesa";
+
+            totaisPorCategoria[categoria] += Number(custo.valor_total || 0);
+            const cartao = document.createElement("div");
+            cartao.className = "cartao-custo-obra";
+
+            const descricao = document.createElement("h4");
+            descricao.textContent = custo.descricao;
+            cartao.appendChild(descricao);
+
+            const campos = [
+                ["Categoria", custo.categoria],
+                ["Fornecedor", custo.fornecedor],
+                ["Data", custo.data_custo],
+                ["Quantidade", Number(custo.quantidade || 0) + " " + (custo.unidade || "un.")],
+                ["Custo unitário", euros(custo.custo_unitario)],
+                ["Valor total", euros(custo.valor_total)],
+                ["Observações", custo.observacoes]
+            ];
+
+            campos.forEach(([nome, valor]) => {
+                if (!valor) return;
+
+                const linha = document.createElement("p");
+                linha.textContent = nome + ": " + valor;
+                cartao.appendChild(linha);
+            });
+            const acoes = document.createElement("div");
+            acoes.className = "acoes-custo-obra";
+
+            const botaoEditar = document.createElement("button");
+            botaoEditar.type = "button";
+            botaoEditar.textContent = "Editar";
+            botaoEditar.className = "secundario";
+
+            botaoEditar.addEventListener("click", () => {
+                mostrarFormularioCusto(obraId, custo);
+            });
+
+            const botaoEliminar = document.createElement("button");
+            botaoEliminar.type = "button";
+            botaoEliminar.textContent = "Eliminar";
+            botaoEliminar.className = "secundario";
+
+            botaoEliminar.addEventListener("click", async () => {
+                const confirmar = confirm(
+                    "Tens a certeza de que pretendes eliminar este custo?"
+                );
+
+                if (!confirmar) return;
+
+                const { error } = await supabaseDados
+                    .from("orcafacil_obras_custos")
+                    .delete()
+                    .eq("id", custo.id)
+                    .eq("obra_id", obraId);
+
+                if (error) {
+                    console.error("Erro ao eliminar custo:", error);
+                    mostrarMensagem("Não foi possível eliminar o custo: " + error.message);
+                    return;
+                }
+
+                mostrarMensagem("Custo eliminado com sucesso.");
+                await mostrarCustosReaisObra(obraId);
+            });
+
+            acoes.append(botaoEditar, botaoEliminar);
+            cartao.appendChild(acoes);
+            lista.appendChild(cartao);
+        });
+
+        // RESUMO DOS CUSTOS POR CATEGORIA
+
+        const resumo = document.createElement("div");
+        resumo.className = "resumo-custos-categorias";
+
+        const tituloResumo = document.createElement("h4");
+        tituloResumo.textContent = "Resumo por categoria";
+        resumo.appendChild(tituloResumo);
+
+        Object.entries(totaisPorCategoria).forEach(([categoria, valor]) => {
+            const linha = document.createElement("div");
+            linha.className = "linha-resumo-categoria";
+
+            const nome = document.createElement("span");
+            nome.textContent = categoria;
+
+            const montante = document.createElement("strong");
+            montante.textContent = euros(valor);
+
+            linha.append(nome, montante);
+            resumo.appendChild(linha);
+        });
+
+        lista.appendChild(resumo);
+
+        // TOTAL GERAL
+
+        const total = document.createElement("h3");
+        total.textContent = "Total de custos reais: " + euros(totalCustos);
+        lista.appendChild(total);
+    }
+
+    async function mostrarFormularioPagamento(obraId, pagamento = null) {
+        const detalhe = document.getElementById("detalheObra");
+        if (!detalhe) return;
+
+        const formularioAnterior = document.getElementById("formularioPagamentoObra");
+        if (formularioAnterior) formularioAnterior.remove();
+
+        const formulario = document.createElement("form");
+        formulario.id = "formularioPagamentoObra";
+        formulario.className = "formulario-pagamento-obra";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = pagamento ? "Editar pagamento" : "Registar pagamento";
+        formulario.appendChild(titulo);
+
+        function criarCampo(rotulo, tipo, valor = "", obrigatorio = false) {
+            const grupo = document.createElement("div");
+            grupo.className = "campo-pagamento-obra";
+
+            const label = document.createElement("label");
+            label.textContent = rotulo;
+
+            const campo = document.createElement("input");
+            campo.type = tipo;
+            campo.value = valor ?? "";
+            campo.required = obrigatorio;
+
+            grupo.append(label, campo);
+            formulario.appendChild(grupo);
+
+            return campo;
+        }
+
+        const dataPagamento = criarCampo(
+            "Data do pagamento",
+            "date",
+            pagamento?.data_pagamento ||
+            new Date().toLocaleDateString("en-CA"),
+            true
+        );
+
+        const valor = criarCampo(
+            "Valor recebido (€)",
+            "number",
+            pagamento?.valor ?? "",
+            true
+        );
+
+        valor.min = "0.01";
+        valor.step = "0.01";
+
+        const grupoMetodo = document.createElement("div");
+        grupoMetodo.className = "campo-pagamento-obra";
+
+        const labelMetodo = document.createElement("label");
+        labelMetodo.textContent = "Método de pagamento";
+
+        const metodo = document.createElement("select");
+
+        [
+            "Transferência bancária",
+            "Dinheiro",
+            "MB Way",
+            "Multibanco",
+            "Outro"
+        ].forEach(opcao => {
+            const option = document.createElement("option");
+            option.value = opcao;
+            option.textContent = opcao;
+            metodo.appendChild(option);
+        });
+
+        metodo.value = pagamento?.metodo || "Transferência bancária";
+
+        grupoMetodo.append(labelMetodo, metodo);
+        formulario.appendChild(grupoMetodo);
+
+        const referencia = criarCampo(
+            "Referência",
+            "text",
+            pagamento?.referencia || ""
+        );
+
+        const grupoObservacoes = document.createElement("div");
+        grupoObservacoes.className = "campo-pagamento-obra";
+
+        const labelObservacoes = document.createElement("label");
+        labelObservacoes.textContent = "Observações";
+
+        const observacoes = document.createElement("textarea");
+        observacoes.value = pagamento?.observacoes || "";
+        observacoes.rows = 3;
+
+        grupoObservacoes.append(labelObservacoes, observacoes);
+        formulario.appendChild(grupoObservacoes);
+
+        const acoes = document.createElement("div");
+        acoes.className = "acoes-formulario-pagamento";
+
+        const botaoGuardar = document.createElement("button");
+        botaoGuardar.type = "submit";
+        botaoGuardar.className = "primario";
+        botaoGuardar.textContent = pagamento
+            ? "Guardar alterações"
+            : "Guardar pagamento";
+
+        const botaoCancelar = document.createElement("button");
+        botaoCancelar.type = "button";
+        botaoCancelar.className = "secundario";
+        botaoCancelar.textContent = "Cancelar";
+
+        botaoCancelar.addEventListener("click", () => {
+            formulario.remove();
+        });
+
+        acoes.append(botaoGuardar, botaoCancelar);
+        formulario.appendChild(acoes);
+
+        formulario.addEventListener("submit", async evento => {
+            evento.preventDefault();
+
+            const montante = Number(valor.value);
+
+            if (!Number.isFinite(montante) || montante <= 0) {
+                mostrarMensagem("Indica um valor de pagamento válido.");
+                return;
+            }
+
+            const dadosPagamento = {
+                data_pagamento: dataPagamento.value,
+                valor: montante,
+                metodo: metodo.value,
+                referencia: referencia.value.trim() || null,
+                observacoes: observacoes.value.trim() || null
+            };
+
+            botaoGuardar.disabled = true;
+            botaoGuardar.textContent = "A guardar...";
+
+            try {
+                let resultado;
+
+                if (pagamento) {
+                    resultado = await supabaseDados
+                        .from("orcafacil_obras_pagamentos")
+                        .update(dadosPagamento)
+                        .eq("id", pagamento.id)
+                        .eq("obra_id", obraId);
+                } else {
+                    resultado = await supabaseDados
+                        .from("orcafacil_obras_pagamentos")
+                        .insert({
+                            ...dadosPagamento,
+                            obra_id: obraId,
+                            user_id: (await supabaseDados.auth.getUser()).data.user.id
+                        });
+                }
+
+                if (resultado.error) throw resultado.error;
+
+                mostrarMensagem(
+                    pagamento
+                        ? "Pagamento atualizado com sucesso."
+                        : "Pagamento registado com sucesso."
+                );
+
+                formulario.remove();
+                await mostrarPagamentosObra(obraId);
+
+            } catch (erro) {
+                console.error("Erro ao guardar pagamento:", erro);
+                mostrarMensagem("Não foi possível guardar o pagamento: " + erro.message);
+                botaoGuardar.disabled = false;
+                botaoGuardar.textContent = pagamento
+                    ? "Guardar alterações"
+                    : "Guardar pagamento";
+            }
+        });
+
+        detalhe.appendChild(formulario);
+    }
+
+
+    async function mostrarPagamentosObra(obraId) {
+        const detalhe = document.getElementById("detalheObra");
+        if (!detalhe || !obraId) return;
+
+        const secaoAnterior = document.getElementById("secaoPagamentosObra");
+        if (secaoAnterior) secaoAnterior.remove();
+
+        const secao = document.createElement("section");
+        secao.id = "secaoPagamentosObra";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Pagamentos recebidos";
+        secao.appendChild(titulo);
+
+        const botaoAdicionar = document.createElement("button");
+        botaoAdicionar.type = "button";
+        botaoAdicionar.textContent = "+ Registar pagamento";
+        botaoAdicionar.className = "primario";
+
+        botaoAdicionar.addEventListener("click", () => {
+            mostrarFormularioPagamento(obraId);
+        });
+
+        secao.appendChild(botaoAdicionar);
+
+        const resumo = document.createElement("div");
+        resumo.id = "resumoPagamentosObra";
+        resumo.textContent = "A carregar pagamentos...";
+        secao.appendChild(resumo);
+
+        const lista = document.createElement("div");
+        lista.id = "listaPagamentosObra";
+        lista.textContent = "A carregar histórico...";
+        secao.appendChild(lista);
+
+        detalhe.appendChild(secao);
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_obras_pagamentos")
+            .select(`
+            id,
+            data_pagamento,
+            valor,
+            metodo,
+            referencia,
+            observacoes
+        `)
+            .eq("obra_id", obraId)
+            .order("data_pagamento", { ascending: false });
+
+        if (error) {
+            console.error("Erro ao carregar pagamentos:", error);
+            resumo.textContent = "Não foi possível carregar os pagamentos.";
+            lista.textContent = error.message;
+            return;
+        }
+
+        const euros = valor =>
+            Number(valor || 0).toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        const pagamentos = data || [];
+
+        const totalRecebido = pagamentos.reduce(
+            (total, pagamento) => total + Number(pagamento.valor || 0),
+            0
+        );
+
+        // Obter o valor atual do orçamento e trabalhos adicionais.
+        const { data: registoObra, error: erroObra } = await supabaseDados
+            .from("orcafacil_obras")
+            .select("dados_atualizados, dados_origem, orcamento_id")
+            .eq("id", obraId)
+            .single();
+
+        if (erroObra) {
+            console.error("Erro ao consultar valor da obra:", erroObra);
+            resumo.textContent = "Não foi possível calcular o valor em falta.";
+            return;
+        }
+
+        let dados = registoObra.dados_atualizados;
+
+        if (!dados || Object.keys(dados).length === 0) {
+            dados = registoObra.dados_origem || {};
+        }
+
+        const itens = Array.isArray(dados.items) ? dados.items : [];
+
+        let totalObra = itens.reduce((total, item) => {
+            const base = Number(item.base ?? (
+                Number(item.quantidade || 0) *
+                Number(item.preco || 0)
+            ));
+
+            const iva = Number(item.iva ?? (
+                base * Number(item.taxa || 0) / 100
+            ));
+
+            return total + base + iva;
+        }, 0);
+
+        // Somar os trabalhos adicionais.
+        const { data: adicionais, error: erroAdicionais } = await supabaseDados
+            .from("orcafacil_obras_adicionais")
+            .select("dados")
+            .eq("obra_id", obraId);
+
+        if (erroAdicionais) {
+            console.error("Erro ao consultar trabalhos adicionais:", erroAdicionais);
+            resumo.textContent = "Não foi possível calcular o valor em falta.";
+            return;
+        }
+
+        (adicionais || []).forEach(registo => {
+            const item = registo.dados || {};
+
+            const base = Number(item.base ?? (
+                Number(item.quantidade || 0) *
+                Number(item.preco || 0)
+            ));
+
+            const iva = Number(item.iva ?? (
+                base * Number(item.taxa || 0) / 100
+            ));
+
+            totalObra += base + iva;
+        });
+
+        const valorEmFalta = totalObra - totalRecebido;
+        const percentagem = totalObra > 0
+            ? (totalRecebido / totalObra) * 100
+            : 0;
+
+        resumo.replaceChildren();
+
+        const criarIndicador = (nome, valor) => {
+            const cartao = document.createElement("div");
+            cartao.className = "indicador-pagamento-obra";
+
+            const legenda = document.createElement("span");
+            legenda.textContent = nome;
+
+            const montante = document.createElement("strong");
+            montante.textContent = euros(valor);
+
+            cartao.append(legenda, montante);
+            resumo.appendChild(cartao);
+        };
+
+        criarIndicador("Total a receber", totalObra);
+        criarIndicador("Total recebido", totalRecebido);
+        criarIndicador("Valor em falta", valorEmFalta);
+
+        const percentagemTexto = document.createElement("p");
+        percentagemTexto.textContent =
+            "Percentagem recebida: " + percentagem.toFixed(1) + "%";
+
+        resumo.appendChild(percentagemTexto);
+
+        const barraProgresso = document.createElement("div");
+        barraProgresso.className = "barra-progresso-pagamento";
+
+        const preenchimento = document.createElement("div");
+        preenchimento.className = "barra-progresso-pagamento-preenchimento";
+
+        preenchimento.style.width =
+            `${Math.min(100, Math.max(0, percentagem))}%`;
+
+        barraProgresso.appendChild(preenchimento);
+        resumo.appendChild(barraProgresso);
+        lista.replaceChildren();
+
+        if (pagamentos.length === 0) {
+            lista.textContent = "Ainda não existem pagamentos registados.";
+            return;
+        }
+
+        pagamentos.forEach(pagamento => {
+            const cartao = document.createElement("div");
+            cartao.className = "cartao-pagamento-obra";
+
+            const subtitulo = document.createElement("h4");
+            subtitulo.textContent = euros(pagamento.valor);
+            cartao.appendChild(subtitulo);
+
+            const campos = [
+                ["Data", pagamento.data_pagamento],
+                ["Método", pagamento.metodo],
+                ["Referência", pagamento.referencia],
+                ["Observações", pagamento.observacoes]
+            ];
+
+            campos.forEach(([nome, valor]) => {
+                if (!valor) return;
+
+                const linha = document.createElement("p");
+                linha.textContent = nome + ": " + valor;
+                cartao.appendChild(linha);
+            });
+
+            const acoes = document.createElement("div");
+            acoes.className = "acoes-pagamento-obra";
+
+            const botaoEditar = document.createElement("button");
+            botaoEditar.type = "button";
+            botaoEditar.className = "secundario";
+            botaoEditar.textContent = "Editar";
+
+            botaoEditar.addEventListener("click", () => {
+                mostrarFormularioPagamento(obraId, pagamento);
+            });
+
+            const botaoEliminar = document.createElement("button");
+            botaoEliminar.type = "button";
+            botaoEliminar.className = "secundario";
+            botaoEliminar.textContent = "Eliminar";
+
+            botaoEliminar.addEventListener("click", async () => {
+                if (!confirm("Tens a certeza de que pretendes eliminar este pagamento?")) {
+                    return;
+                }
+
+                const { error } = await supabaseDados
+                    .from("orcafacil_obras_pagamentos")
+                    .delete()
+                    .eq("id", pagamento.id)
+                    .eq("obra_id", obraId);
+
+                if (error) {
+                    console.error("Erro ao eliminar pagamento:", error);
+                    mostrarMensagem("Não foi possível eliminar o pagamento: " + error.message);
+                    return;
+                }
+
+                mostrarMensagem("Pagamento eliminado com sucesso.");
+                await mostrarPagamentosObra(obraId);
+            });
+
+            acoes.append(botaoEditar, botaoEliminar);
+            cartao.appendChild(acoes);
+            lista.appendChild(cartao);
+        });
+    }
+
+    function mostrarFormularioTrabalhoAdicional(obraId, secao) {
+        const formularioAnterior = document.getElementById(
+            "formularioTrabalhoAdicional"
+        );
+
+        if (formularioAnterior) formularioAnterior.remove();
+
+        const formulario = document.createElement("form");
+        formulario.id = "formularioTrabalhoAdicional";
+
+        const titulo = document.createElement("h4");
+        titulo.textContent = "Novo trabalho adicional";
+        formulario.appendChild(titulo);
+
+        function criarCampo(rotulo, nome, tipo, valor = "") {
+            const grupo = document.createElement("div");
+            const label = document.createElement("label");
+
+            label.textContent = rotulo;
+
+            const input = document.createElement("input");
+            input.type = tipo;
+            input.name = nome;
+            input.value = valor;
+            input.required = true;
+
+            if (tipo === "number") {
+                input.min = "0";
+                input.step = "0.01";
+            }
+
+            label.appendChild(input);
+            grupo.appendChild(label);
+
+            formulario.appendChild(grupo);
+
+            return input;
+        }
+
+        const descricao = criarCampo(
+            "Descrição do trabalho",
+            "descricao",
+            "text"
+        );
+
+        const quantidade = criarCampo(
+            "Quantidade",
+            "quantidade",
+            "number",
+            "1"
+        );
+
+        const unidade = criarCampo(
+            "Unidade",
+            "unidade",
+            "text",
+            "un."
+        );
+
+        const preco = criarCampo(
+            "Preço de venda unitário (€)",
+            "preco",
+            "number",
+            "0"
+        );
+
+        const custo = criarCampo(
+            "Custo previsto total (€)",
+            "custo",
+            "number",
+            "0"
+        );
+
+        const grupoIVA = document.createElement("div");
+        const labelIVA = document.createElement("label");
+
+        labelIVA.textContent = "Taxa de IVA";
+
+        const taxa = document.createElement("select");
+
+        [23, 13, 6, 0].forEach(valor => {
+            const opcao = document.createElement("option");
+            opcao.value = valor;
+            opcao.textContent = valor + "%";
+            taxa.appendChild(opcao);
+        });
+
+        taxa.value = "23";
+
+        labelIVA.appendChild(taxa);
+        grupoIVA.appendChild(labelIVA);
+        formulario.appendChild(grupoIVA);
+
+        const resumo = document.createElement("p");
+        formulario.appendChild(resumo);
+
+        function atualizarResumo() {
+            const base =
+                Number(quantidade.value || 0) *
+                Number(preco.value || 0);
+
+            const iva = base * Number(taxa.value || 0) / 100;
+
+            resumo.textContent =
+                "Valor sem IVA: " + euros(base) +
+                " | IVA: " + euros(iva) +
+                " | Total: " + euros(base + iva);
+        }
+
+        [quantidade, preco, taxa].forEach(campo => {
+            campo.addEventListener("input", atualizarResumo);
+            campo.addEventListener("change", atualizarResumo);
+        });
+
+        atualizarResumo();
+
+        const botaoGuardar = document.createElement("button");
+        botaoGuardar.type = "submit";
+        botaoGuardar.textContent = "Guardar trabalho";
+        botaoGuardar.className = "primario";
+
+        const botaoCancelar = document.createElement("button");
+        botaoCancelar.type = "button";
+        botaoCancelar.textContent = "Cancelar";
+        botaoCancelar.className = "secundario";
+
+        botaoCancelar.addEventListener("click", () => {
+            formulario.remove();
+        });
+
+        formulario.append(botaoGuardar, botaoCancelar);
+
+        formulario.addEventListener("submit", async evento => {
+            evento.preventDefault();
+
+            try {
+                exigirNuvem();
+
+                const desc = descricao.value.trim();
+                const qtd = Number(quantidade.value);
+                const precoUnitario = Number(preco.value);
+                const custoPrevisto = Number(custo.value);
+                const taxaIVA = Number(taxa.value);
+
+                if (
+                    !desc ||
+                    !Number.isFinite(qtd) || qtd <= 0 ||
+                    !Number.isFinite(precoUnitario) || precoUnitario < 0 ||
+                    !Number.isFinite(custoPrevisto) || custoPrevisto < 0
+                ) {
+                    mostrarMensagem("Verifica os dados do trabalho adicional.");
+                    return;
+                }
+
+                const base = Number((qtd * precoUnitario).toFixed(2));
+                const iva = Number((base * taxaIVA / 100).toFixed(2));
+
+                // Obter o próximo índice dos trabalhos adicionais.
+                const { data: anteriores, error: erroIndice } =
+                    await supabaseDados
+                        .from("orcafacil_obras_adicionais")
+                        .select("indice_orcamento")
+                        .eq("obra_id", obraId)
+                        .order("indice_orcamento", { ascending: false })
+                        .limit(1);
+
+                if (erroIndice) throw erroIndice;
+
+                const indice = anteriores && anteriores.length
+                    ? Number(anteriores[0].indice_orcamento) + 1
+                    : 0;
+
+                const dadosTrabalho = {
+                    descricao: desc,
+                    quantidade: qtd,
+                    unidade: unidade.value.trim() || "un.",
+                    preco: precoUnitario,
+                    base: base,
+                    taxa: taxaIVA,
+                    iva: iva,
+                    custoTotal: custoPrevisto
+                };
+
+                botaoGuardar.disabled = true;
+                botaoGuardar.textContent = "A guardar...";
+
+                const { error } = await supabaseDados
+                    .from("orcafacil_obras_adicionais")
+                    .insert({
+                        user_id: utilizadorNuvemId,
+                        obra_id: obraId,
+                        indice_orcamento: indice,
+                        dados: dadosTrabalho
+                    });
+
+                if (error) throw error;
+
+                mostrarMensagem("Trabalho adicional guardado com sucesso.");
+
+                formulario.remove();
+
+                await mostrarTrabalhosAdicionais(obraId);
+
+            } catch (erro) {
+                console.error("Erro ao guardar trabalho adicional:", erro);
+
+                mostrarMensagem(
+                    "Não foi possível guardar o trabalho: " + erro.message
+                );
+
+                botaoGuardar.disabled = false;
+                botaoGuardar.textContent = "Guardar trabalho";
+            }
+        });
+
+        secao.appendChild(formulario);
+    }
+
+
+    async function mostrarTrabalhosAdicionais(obraId) {
+        const detalhe = document.getElementById("detalheObra");
+
+        if (!detalhe) return;
+
+        const secaoAnterior = document.getElementById(
+            "secaoTrabalhosAdicionais"
+        );
+
+        if (secaoAnterior) {
+            secaoAnterior.remove();
+        }
+
+        const { data, error } = await supabaseDados
+            .from("orcafacil_obras_adicionais")
+            .select("id, dados, created_at")
+            .eq("obra_id", obraId)
+            .order("created_at", { ascending: true });
+
+        if (error) {
+            console.error("Erro ao carregar trabalhos adicionais:", error);
+            mostrarMensagem("Não foi possível carregar os trabalhos adicionais.");
+            return;
+        }
+
+        const secao = document.createElement("section");
+        secao.id = "secaoTrabalhosAdicionais";
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = "Trabalhos adicionais";
+        secao.appendChild(titulo);
+
+        const botaoAdicionar = document.createElement("button");
+        botaoAdicionar.type = "button";
+        botaoAdicionar.textContent = "+ Adicionar trabalho";
+        botaoAdicionar.className = "primario";
+
+        botaoAdicionar.addEventListener("click", () => {
+            mostrarFormularioTrabalhoAdicional(obraId, secao);
+        });
+
+        secao.appendChild(botaoAdicionar);
+
+        if (!data || data.length === 0) {
+            const aviso = document.createElement("p");
+            aviso.textContent = "Ainda não existem trabalhos adicionais.";
+            secao.appendChild(aviso);
+        } else {
+            const tabela = document.createElement("table");
+            tabela.className = "tabela-trabalhos-obra";
+
+            const cabecalho = document.createElement("thead");
+            const linhaCabecalho = document.createElement("tr");
+
+            [
+                "Descrição",
+                "Quantidade",
+                "Preço unitário",
+                "Valor s/ IVA",
+                "IVA",
+                "Total c/ IVA",
+                "Custo previsto"
+            ].forEach(texto => {
+                const th = document.createElement("th");
+                th.textContent = texto;
+                linhaCabecalho.appendChild(th);
+            });
+
+            cabecalho.appendChild(linhaCabecalho);
+            tabela.appendChild(cabecalho);
+
+            const corpo = document.createElement("tbody");
+
+            const formatarEuros = valor =>
+                Number(valor || 0).toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "EUR"
+                });
+
+            data.forEach(registo => {
+                const item = registo.dados || {};
+                const linha = document.createElement("tr");
+
+                const base = Number(item.base ?? (
+                    Number(item.quantidade || 0) *
+                    Number(item.preco || 0)
+                ));
+
+                const iva = Number(item.iva ?? (
+                    base * Number(item.taxa || 0) / 100
+                ));
+
+                const total = base + iva;
+
+                const valores = [
+                    item.descricao || "",
+                    (item.quantidade || 0) + " " + (item.unidade || "un."),
+                    formatarEuros(item.preco),
+                    formatarEuros(base),
+                    (item.taxa || 0) + "%",
+                    formatarEuros(total),
+                    formatarEuros(item.custoTotal)
+                ];
+
+                valores.forEach(valor => {
+                    const td = document.createElement("td");
+                    td.textContent = String(valor);
+                    linha.appendChild(td);
+                });
+
+                corpo.appendChild(linha);
+            });
+
+            tabela.appendChild(corpo);
+            secao.appendChild(tabela);
+        }
+
+        detalhe.appendChild(secao);
+    }
+
+
+    function mostrarFormularioCusto(obraId, custoExistente = null) {
+        const secao = document.getElementById("secaoCustosObra");
+        if (!secao) return;
+
+        const formularioAnterior = document.getElementById("formularioCustoObra");
+        if (formularioAnterior) formularioAnterior.remove();
+
+        const formulario = document.createElement("form");
+        formulario.id = "formularioCustoObra";
+
+        const emEdicao = custoExistente !== null;
+
+        const titulo = document.createElement("h4");
+        titulo.textContent = emEdicao ? "Editar custo" : "Novo custo";
+        formulario.appendChild(titulo);
+
+        function criarCampo(rotulo, tipo, nome, valor = "") {
+            const grupo = document.createElement("div");
+            const label = document.createElement("label");
+            label.textContent = rotulo;
+
+            const input = document.createElement("input");
+            input.type = tipo;
+            input.name = nome;
+            input.value = valor ?? "";
+            input.required = ["descricao", "quantidade", "custo_unitario"].includes(nome);
+
+            label.appendChild(input);
+            grupo.appendChild(label);
+
+            return { grupo, input };
+        }
+
+        const categoriaGrupo = document.createElement("div");
+        const categoriaLabel = document.createElement("label");
+        categoriaLabel.textContent = "Categoria";
+
+        const categoria = document.createElement("select");
+        categoria.name = "categoria";
+
+        [
+            "Material",
+            "Mão de obra",
+            "Subempreitada",
+            "Outra despesa"
+        ].forEach(valor => {
+            const opcao = document.createElement("option");
+            opcao.value = valor;
+            opcao.textContent = valor;
+            categoria.appendChild(opcao);
+        });
+
+        categoria.value = custoExistente?.categoria || "Material";
+        categoriaLabel.appendChild(categoria);
+        categoriaGrupo.appendChild(categoriaLabel);
+        formulario.appendChild(categoriaGrupo);
+
+        const descricao = criarCampo(
+            "Descrição",
+            "text",
+            "descricao",
+            custoExistente?.descricao
+        );
+
+        const fornecedor = criarCampo(
+            "Fornecedor",
+            "text",
+            "fornecedor",
+            custoExistente?.fornecedor
+        );
+
+        const hoje = new Date(
+            Date.now() - new Date().getTimezoneOffset() * 60000
+        ).toISOString().slice(0, 10);
+
+        const data = criarCampo(
+            "Data",
+            "date",
+            "data_custo",
+            custoExistente?.data_custo || hoje
+        );
+
+        const quantidade = criarCampo(
+            "Quantidade",
+            "number",
+            "quantidade",
+            custoExistente?.quantidade ?? "1"
+        );
+
+        const unidade = criarCampo(
+            "Unidade",
+            "text",
+            "unidade",
+            custoExistente?.unidade || "un."
+        );
+
+        const custoUnitario = criarCampo(
+            "Custo unitário (€)",
+            "number",
+            "custo_unitario",
+            custoExistente?.custo_unitario ?? "0"
+        );
+
+        const observacoes = criarCampo(
+            "Observações",
+            "text",
+            "observacoes",
+            custoExistente?.observacoes
+        );
+
+        quantidade.input.min = "0.001";
+        quantidade.input.step = "0.001";
+        custoUnitario.input.min = "0";
+        custoUnitario.input.step = "0.01";
+
+        [
+            descricao,
+            fornecedor,
+            data,
+            quantidade,
+            unidade,
+            custoUnitario,
+            observacoes
+        ].forEach(campo => formulario.appendChild(campo.grupo));
+
+        const total = document.createElement("p");
+        formulario.appendChild(total);
+
+        function atualizarTotal() {
+            const valor =
+                Number(quantidade.input.value || 0) *
+                Number(custoUnitario.input.value || 0);
+
+            total.textContent = "Valor total: " +
+                valor.toLocaleString("pt-PT", {
+                    style: "currency",
+                    currency: "EUR"
+                });
+        }
+
+        quantidade.input.addEventListener("input", atualizarTotal);
+        custoUnitario.input.addEventListener("input", atualizarTotal);
+        atualizarTotal();
+
+        const botaoGuardar = document.createElement("button");
+        botaoGuardar.type = "submit";
+        botaoGuardar.textContent = emEdicao ? "Guardar alterações" : "Guardar custo";
+
+        const botaoCancelar = document.createElement("button");
+        botaoCancelar.type = "button";
+        botaoCancelar.textContent = "Cancelar";
+        botaoCancelar.className = "secundario";
+        botaoCancelar.addEventListener("click", () => formulario.remove());
+
+        formulario.append(botaoGuardar, botaoCancelar);
+
+        formulario.addEventListener("submit", async evento => {
+            evento.preventDefault();
+
+            exigirNuvem();
+
+            const qtd = Number(quantidade.input.value);
+            const custo = Number(custoUnitario.input.value);
+            const desc = descricao.input.value.trim();
+
+            if (!desc || !Number.isFinite(qtd) || qtd <= 0 ||
+                !Number.isFinite(custo) || custo < 0 || !data.input.value) {
+                mostrarMensagem("Verifica a descrição, data, quantidade e custo unitário.");
+                return;
+            }
+
+            const dadosCusto = {
+                categoria: categoria.value,
+                descricao: desc,
+                fornecedor: fornecedor.input.value.trim() || null,
+                data_custo: data.input.value,
+                quantidade: qtd,
+                unidade: unidade.input.value.trim() || "un.",
+                custo_unitario: custo,
+                valor_total: Number((qtd * custo).toFixed(2)),
+                observacoes: observacoes.input.value.trim() || null
+            };
+
+            botaoGuardar.disabled = true;
+            botaoGuardar.textContent = "A guardar...";
+
+            let resultado;
+
+            if (emEdicao) {
+                resultado = await supabaseDados
+                    .from("orcafacil_obras_custos")
+                    .update(dadosCusto)
+                    .eq("id", custoExistente.id)
+                    .eq("obra_id", obraId);
+            } else {
+                resultado = await supabaseDados
+                    .from("orcafacil_obras_custos")
+                    .insert({
+                        ...dadosCusto,
+                        user_id: utilizadorNuvemId,
+                        obra_id: obraId
+                    });
+            }
+
+            if (resultado.error) {
+                console.error("Erro ao guardar custo:", resultado.error);
+                mostrarMensagem(
+                    "Não foi possível guardar o custo: " +
+                    resultado.error.message
+                );
+                botaoGuardar.disabled = false;
+                botaoGuardar.textContent = emEdicao
+                    ? "Guardar alterações"
+                    : "Guardar custo";
+                return;
+            }
+
+            mostrarMensagem(
+                emEdicao
+                    ? "Custo atualizado com sucesso."
+                    : "Custo registado com sucesso."
+            );
+
+            await mostrarCustosReaisObra(obraId);
+        });
+
+        secao.appendChild(formulario);
+    }
 
     async function mostrarHistorico() {
         const secao = campo("historicoOrcamentos");
@@ -1681,6 +5362,20 @@
                 aprovar,
                 revogar
             );
+
+
+            if (orcamento.estado === "Aceite") {
+                const criarObra = document.createElement("button");
+
+                criarObra.type = "button";
+                criarObra.className = "secundario";
+                criarObra.textContent = "Criar obra";
+                criarObra.dataset.acao = "criar-obra";
+                criarObra.dataset.id = orcamento.id;
+
+                botoes.append(criarObra);
+            }
+
 
             if (!responder.hidden) {
                 botoes.append(responder);
@@ -3215,6 +6910,32 @@
                 }
 
                 try {
+
+                    if (acao === "criar-obra") {
+                        const { data, error } = await supabaseDados.rpc(
+                            "orcafacil_criar_obra",
+                            {
+                                p_orcamento_id: id
+                            }
+                        );
+
+                        if (error) {
+                            throw error;
+                        }
+
+                        if (!data || !data.id) {
+                            throw new Error(
+                                "Não foi possível confirmar a criação da obra."
+                            );
+                        }
+
+                        mostrarMensagem(
+                            "Obra criada ou já existente. ID: " + data.id
+                        );
+
+                        return;
+                    }
+
                     if (acao === "responder") {
 
                         const resposta = prompt(
@@ -3628,10 +7349,8 @@
                     await guardarRascunhoNaNuvem();
 
                     mostrarMensagem(
-                        "Orçamento guardado na nuvem."
+                        "Orçamento guardado com sucesso!"
                     );
-
-                    window.print();
 
                     mostrarHistorico();
 
@@ -3641,7 +7360,6 @@
                 }
             }
         );
-
 
 
         // JANELA E ENVIO DE ORÇAMENTO POR EMAIL
@@ -4161,7 +7879,8 @@
     // NAVEGAÇÃO DA BARRA LATERAL
     // ==========================================
 
-    function abrirPagina(seccao) {
+
+    async function abrirPagina(seccao) {
         const area = document.getElementById("areaTrabalho");
         const conta = document.getElementById("minhaConta");
 
@@ -4172,6 +7891,9 @@
         const historico = document.getElementById("historicoOrcamentos");
         const clientes = document.getElementById("gestaoClientes");
         const formulario = document.getElementById("formOrcamento");
+        const obras = document.getElementById("gestaoObras");
+        const planeamento = document.getElementById("planeamentoObras");
+        const intelligence = document.getElementById("painelIntelligence");
         const aviso = area.querySelector(".aviso");
 
         // Esconder todas as áreas
@@ -4183,6 +7905,7 @@
         if (historico) historico.hidden = true;
         if (clientes) clientes.hidden = true;
         if (formulario) formulario.hidden = true;
+        if (obras) obras.hidden = true;
         if (aviso) aviso.hidden = true;
 
         // Mostrar apenas a área selecionada
@@ -4211,12 +7934,34 @@
                 }
                 break;
 
+            case "obras":
+                if (obras) obras.hidden = false;
+                if (typeof mostrarObras === "function") {
+                    mostrarObras();
+                }
+                break;
+
+
+            case "planeamento":
+                if (planeamento) planeamento.hidden = false;
+
+                if (typeof mostrarListaPlaneamentoObras === "function") {
+                    await mostrarListaPlaneamentoObras();
+                }
+                break;
+
+            case "intelligence":
+                if (intelligence) intelligence.hidden = false;
+                break;
+
+
             case "conta":
                 area.hidden = true;
                 conta.hidden = false;
                 break;
         }
     }
+
 
     document.querySelectorAll(".nav-item").forEach(item => {
         item.addEventListener("click", function (event) {
@@ -4238,12 +7983,6 @@
     });
     // Abrir o painel inicial por defeito
     abrirPagina("painel");
-
-
-    // ==========================================
-    // ABRIR E FECHAR A BIBLIOTECA DE TRABALHOS
-    // ==========================================
-
 
     // ==========================================
     // BIBLIOTECA DE TRABALHOS
@@ -4626,6 +8365,623 @@
         });
     }
 
+
+    // ==========================================
+    // ORÇAFÁCIL INTELLIGENCE
+    // ==========================================
+
+    const intelligencePergunta = document.getElementById("intelligencePergunta");
+    const intelligenceEnviar = document.getElementById("intelligenceEnviar");
+    const intelligenceMensagens = document.getElementById("intelligenceMensagens");
+
+    async function consultarIntelligence(pergunta) {
+        if (!pergunta || !pergunta.trim()) return;
+
+        if (!window.orcafacilSupabase) {
+            alert("A ligação ao Supabase não está disponível.");
+            return;
+        }
+
+        if (!intelligenceMensagens) {
+            alert("Não foi encontrada a área de mensagens do Intelligence.");
+            return;
+        }
+
+        const textoPergunta = pergunta.trim();
+
+        const mensagemUtilizador = document.createElement("div");
+        mensagemUtilizador.className = "intelligence-mensagem intelligence-utilizador";
+        mensagemUtilizador.textContent = textoPergunta;
+        intelligenceMensagens.appendChild(mensagemUtilizador);
+
+        const mensagemResposta = document.createElement("div");
+        mensagemResposta.className = "intelligence-mensagem intelligence-assistente";
+        mensagemResposta.textContent = "A analisar os dados da empresa...";
+        intelligenceMensagens.appendChild(mensagemResposta);
+
+        intelligenceMensagens.scrollTop = intelligenceMensagens.scrollHeight;
+
+        if (intelligenceEnviar) {
+            intelligenceEnviar.disabled = true;
+        }
+
+        try {
+            const { data, error } = await window.orcafacilSupabase.functions.invoke(
+                "orcafacil-intelligence",
+                { body: {} }
+            );
+
+            if (error) throw error;
+            if (!data || !data.sucesso) {
+                throw new Error(data?.erro || "Não foi possível obter os dados.");
+            }
+
+            const indicadores = data.indicadores;
+            const perguntaNormalizada = textoPergunta.toLowerCase();
+
+            let resposta = "";
+
+            if (
+                perguntaNormalizada.includes("risco") ||
+                perguntaNormalizada.includes("prejuízo") ||
+                perguntaNormalizada.includes("prejuizo")
+            ) {
+                const obrasRisco =
+                    data.alertas?.obras_com_custo_superior_ao_valor_orcamentado || [];
+
+                if (obrasRisco.length === 0) {
+                    resposta = "Não existem obras com custos reais superiores ao valor orçamentado.\n\n";
+                    resposta += "Foram analisadas " + indicadores.total_obras + " obras.";
+                } else {
+                    resposta = "Foram identificadas " + obrasRisco.length + " obras em risco:\n\n";
+
+                    obrasRisco.forEach((obra) => {
+                        resposta += obra.numero + ": diferença de " +
+                            obra.diferenca.toFixed(2) + " €.\n";
+                    });
+                }
+            } else if (
+                perguntaNormalizada.includes("pagamento") ||
+                perguntaNormalizada.includes("receber") ||
+                perguntaNormalizada.includes("atraso")
+            ) {
+                resposta =
+                    "RESUMO DOS PAGAMENTOS\n\n" +
+                    "Pagamentos registados: " +
+                    indicadores.pagamentos_recebidos.toFixed(2) + " €\n" +
+                    "Valor por receber: " +
+                    indicadores.valor_por_receber.toFixed(2) + " €\n\n" +
+                    "Nota: este valor é calculado com IVA incluído.";
+            } else if (
+                perguntaNormalizada.includes("gastar") ||
+                perguntaNormalizada.includes("custos") ||
+                perguntaNormalizada.includes("custo")
+            ) {
+                resposta =
+                    "ANÁLISE DOS CUSTOS\n\n" +
+                    "Custos reais registados: " +
+                    indicadores.custos_reais.toFixed(2) + " €\n" +
+                    "Valor orçamentado sem IVA: " +
+                    indicadores.valor_orcamentado_sem_iva.toFixed(2) + " €\n" +
+                    "Resultado operacional estimado: " +
+                    indicadores.resultado_operacional_estimado.toFixed(2) + " €.";
+            } else {
+                resposta =
+                    "RESUMO GLOBAL DA EMPRESA\n\n" +
+                    "Obras registadas: " + indicadores.total_obras + "\n" +
+                    "Obras em execução: " + indicadores.obras_em_execucao + "\n" +
+                    "Valor das obras sem IVA: " +
+                    indicadores.valor_orcamentado_sem_iva.toFixed(2) + " €\n" +
+                    "Valor total com IVA: " +
+                    indicadores.valor_orcamentado_com_iva.toFixed(2) + " €\n" +
+                    "Custos reais: " +
+                    indicadores.custos_reais.toFixed(2) + " €\n" +
+                    "Resultado operacional estimado: " +
+                    indicadores.resultado_operacional_estimado.toFixed(2) + " €\n" +
+                    "Margem estimada: " +
+                    (indicadores.margem_estimada_percentagem === null
+                        ? "Não disponível"
+                        : indicadores.margem_estimada_percentagem.toFixed(2) + "%") +
+                    "\nPagamentos recebidos: " +
+                    indicadores.pagamentos_recebidos.toFixed(2) + " €\n" +
+                    "Valor por receber: " +
+                    indicadores.valor_por_receber.toFixed(2) + " €";
+            }
+
+            resposta += "\n\nOs valores são calculados com base nos registos disponíveis. O resultado é uma estimativa e não representa o lucro líquido da empresa.";
+
+            mensagemResposta.textContent = resposta;
+
+        } catch (erro) {
+            console.error("Erro no OrçaFácil Intelligence:", erro);
+            mensagemResposta.textContent =
+                "Não foi possível analisar os dados. Verifica a ligação e tenta novamente.";
+        } finally {
+            if (intelligenceEnviar) {
+                intelligenceEnviar.disabled = false;
+            }
+
+            intelligenceMensagens.scrollTop = intelligenceMensagens.scrollHeight;
+        }
+    }
+
+    if (intelligenceEnviar && intelligencePergunta) {
+        intelligenceEnviar.addEventListener("click", async () => {
+            const pergunta = intelligencePergunta.value.trim();
+
+            if (!pergunta) return;
+
+            intelligencePergunta.value = "";
+            await consultarIntelligence(pergunta);
+        });
+
+        intelligencePergunta.addEventListener("keydown", (evento) => {
+            if (evento.key === "Enter" && !evento.shiftKey) {
+                evento.preventDefault();
+                intelligenceEnviar.click();
+            }
+        });
+    }
+
+    document.querySelectorAll(".intelligence-sugestao").forEach((botao) => {
+        botao.addEventListener("click", () => {
+            const pergunta = botao.dataset.pergunta || botao.textContent.trim();
+            consultarIntelligence(pergunta);
+        });
+    });
+
+    // ==========================================
+    // INDICADORES DO ORÇAFÁCIL INTELLIGENCE
+    // ==========================================
+
+    async function atualizarPainelIntelligence() {
+        const painel = document.getElementById("intelligenceIndicadores");
+
+        if (!painel || !window.orcafacilSupabase) return;
+
+        const elementos = {
+            obras: document.getElementById("intelligenceObras"),
+            valor: document.getElementById("intelligenceValorObras"),
+            previstos: document.getElementById("intelligenceCustosPrevistos"),
+            reais: document.getElementById("intelligenceCustosReais"),
+            resultado: document.getElementById("intelligenceResultado"),
+            receber: document.getElementById("intelligencePorReceber"),
+            atualizado: document.getElementById("intelligenceAtualizado"),
+            alertas: document.getElementById("intelligenceListaAlertas"),
+            tabelaObras: document.getElementById("intelligenceTabelaObras"),
+            margemNegativa: document.getElementById("intelligenceMargemNegativa"),
+            margemReduzida: document.getElementById("intelligenceMargemReduzida"),
+            totalRecebimentos: document.getElementById("intelligenceTotalRecebimentos"),
+            totalCustosMensais: document.getElementById("intelligenceTotalCustosMensais"),
+            saldoMensal: document.getElementById("intelligenceSaldoMensal"),
+            graficoTesouraria: document.getElementById("intelligenceGraficoTesouraria"),
+            movimentosSemData: document.getElementById("intelligenceMovimentosSemData"),
+        };
+
+        const euros = (valor) =>
+            Number(valor || 0).toLocaleString("pt-PT", {
+                style: "currency",
+                currency: "EUR"
+            });
+
+        try {
+            if (elementos.atualizado) {
+                elementos.atualizado.textContent = "A atualizar...";
+            }
+
+            const { data, error } =
+                await window.orcafacilSupabase.functions.invoke(
+                    "orcafacil-intelligence",
+                    { body: {} }
+                );
+
+            if (error) throw error;
+
+            if (!data || !data.sucesso || !data.indicadores) {
+                throw new Error(
+                    data?.erro || "Não foi possível carregar os indicadores."
+                );
+            }
+
+            const i = data.indicadores;
+
+            // Atualizar alertas de margem
+            const alertasMargem = data.alertas || {};
+
+            const obrasMargemNegativa = Array.isArray(
+                alertasMargem.obras_com_margem_negativa
+            )
+                ? alertasMargem.obras_com_margem_negativa
+                : [];
+
+            const obrasMargemReduzida = Array.isArray(
+                alertasMargem.obras_com_margem_reduzida
+            )
+                ? alertasMargem.obras_com_margem_reduzida
+                : [];
+
+            if (elementos.margemNegativa) {
+                elementos.margemNegativa.textContent =
+                    obrasMargemNegativa.length;
+            }
+
+            if (elementos.margemReduzida) {
+                elementos.margemReduzida.textContent =
+                    obrasMargemReduzida.length;
+            }
+
+
+            // Análise mensal da tesouraria
+            const tesouraria = data.tesouraria_mensal || {};
+            const meses = Array.isArray(tesouraria.meses)
+                ? tesouraria.meses
+                : [];
+
+            const totalRecebimentos = meses.reduce(
+                (soma, mes) => soma + Number(mes.recebimentos || 0), 0
+            );
+
+            const totalCustosMensais = meses.reduce(
+                (soma, mes) => soma + Number(mes.custos || 0), 0
+            );
+
+            const saldoMensal = totalRecebimentos - totalCustosMensais;
+
+            if (elementos.totalRecebimentos) {
+                elementos.totalRecebimentos.textContent =
+                    euros(totalRecebimentos);
+            }
+
+            if (elementos.totalCustosMensais) {
+                elementos.totalCustosMensais.textContent =
+                    euros(totalCustosMensais);
+            }
+
+            if (elementos.saldoMensal) {
+                elementos.saldoMensal.textContent = euros(saldoMensal);
+                elementos.saldoMensal.style.color =
+                    saldoMensal >= 0 ? "#15803d" : "#dc2626";
+            }
+
+            if (elementos.movimentosSemData) {
+                const recebimentosSemData =
+                    Number(tesouraria.recebimentos_sem_data || 0);
+
+                const custosSemData =
+                    Number(tesouraria.custos_sem_data || 0);
+
+                elementos.movimentosSemData.textContent =
+                    "Movimentos sem data: " +
+                    Number(tesouraria.registos_recebimentos_sem_data || 0) +
+                    " recebimentos (" + euros(recebimentosSemData) + ") e " +
+                    Number(tesouraria.registos_custos_sem_data || 0) +
+                    " custos (" + euros(custosSemData) + ").";
+            }
+
+            // Desenhar gráfico mensal
+            const canvas = elementos.graficoTesouraria;
+
+            if (canvas) {
+                const ctx = canvas.getContext("2d");
+
+                if (ctx) {
+                    const largura = canvas.clientWidth || 700;
+                    const altura = 280;
+                    const escala = window.devicePixelRatio || 1;
+
+                    canvas.width = largura * escala;
+                    canvas.height = altura * escala;
+
+                    ctx.setTransform(escala, 0, 0, escala, 0, 0);
+                    ctx.clearRect(0, 0, largura, altura);
+
+                    if (meses.length === 0) {
+                        ctx.fillStyle = "#64748b";
+                        ctx.font = "14px sans-serif";
+                        ctx.textAlign = "center";
+                        ctx.fillText(
+                            "Ainda não existem movimentos mensais com data.",
+                            largura / 2,
+                            altura / 2
+                        );
+                    } else {
+                        const margemEsquerda = 55;
+                        const margemDireita = 15;
+                        const margemTopo = 20;
+                        const margemBase = 45;
+
+                        const areaLargura =
+                            largura - margemEsquerda - margemDireita;
+
+                        const areaAltura =
+                            altura - margemTopo - margemBase;
+
+                        const valores = meses.flatMap(m => [
+                            Number(m.recebimentos || 0),
+                            Number(m.custos || 0),
+                            Number(m.saldo || 0)
+                        ]);
+
+                        const maximo = Math.max(1, ...valores);
+                        const minimo = Math.min(0, ...valores);
+                        const amplitude = maximo - minimo || 1;
+
+                        const y = valor =>
+                            margemTopo +
+                            ((maximo - valor) / amplitude) * areaAltura;
+
+                        const linhaZero = y(0);
+
+                        ctx.strokeStyle = "#cbd5e1";
+                        ctx.lineWidth = 1;
+                        ctx.beginPath();
+                        ctx.moveTo(margemEsquerda, linhaZero);
+                        ctx.lineTo(largura - margemDireita, linhaZero);
+                        ctx.stroke();
+
+                        const grupoLargura = areaLargura / meses.length;
+                        const barraLargura = Math.min(
+                            18,
+                            grupoLargura / 5
+                        );
+
+                        meses.forEach((mes, indice) => {
+                            const centro =
+                                margemEsquerda +
+                                grupoLargura * (indice + 0.5);
+
+                            const series = [
+                                {
+                                    valor: Number(mes.recebimentos || 0),
+                                    cor: "#2563eb",
+                                    deslocamento: -barraLargura - 2
+                                },
+                                {
+                                    valor: Number(mes.custos || 0),
+                                    cor: "#f59e0b",
+                                    deslocamento: 0
+                                },
+                                {
+                                    valor: Number(mes.saldo || 0),
+                                    cor: "#16a34a",
+                                    deslocamento: barraLargura + 2
+                                }
+                            ];
+
+                            series.forEach(serie => {
+                                const topo = y(Math.max(0, serie.valor));
+                                const fundo = y(Math.min(0, serie.valor));
+
+                                ctx.fillStyle = serie.cor;
+                                ctx.fillRect(
+                                    centro + serie.deslocamento -
+                                    barraLargura / 2,
+                                    topo,
+                                    barraLargura,
+                                    Math.max(1, fundo - topo)
+                                );
+                            });
+
+                            ctx.fillStyle = "#475569";
+                            ctx.font = "11px sans-serif";
+                            ctx.textAlign = "center";
+                            ctx.fillText(
+                                mes.mes,
+                                centro,
+                                altura - 18
+                            );
+                        });
+
+                        ctx.textAlign = "left";
+                        ctx.font = "11px sans-serif";
+
+                        const legenda = [
+                            ["#2563eb", "Recebimentos"],
+                            ["#f59e0b", "Custos"],
+                            ["#16a34a", "Saldo"]
+                        ];
+
+                        legenda.forEach((item, indice) => {
+                            const x = margemEsquerda + indice * 125;
+
+                            ctx.fillStyle = item[0];
+                            ctx.fillRect(x, 2, 9, 9);
+
+                            ctx.fillStyle = "#475569";
+                            ctx.fillText(item[1], x + 14, 11);
+                        });
+                    }
+                }
+            }
+
+
+            if (elementos.obras) {
+                elementos.obras.textContent = i.obras_em_execucao;
+            }
+
+            if (elementos.valor) {
+                elementos.valor.textContent =
+                    euros(i.valor_orcamentado_com_iva);
+            }
+
+            if (elementos.previstos) {
+                elementos.previstos.textContent =
+                    euros(i.custos_previstos);
+            }
+
+            if (elementos.reais) {
+                elementos.reais.textContent =
+                    euros(i.custos_reais);
+            }
+
+            if (elementos.resultado) {
+                elementos.resultado.textContent =
+                    euros(i.resultado_operacional_estimado);
+            }
+
+            if (elementos.receber) {
+                elementos.receber.textContent =
+                    euros(i.valor_por_receber);
+            }
+
+            if (elementos.atualizado) {
+                elementos.atualizado.textContent =
+                    "Dados atualizados";
+            }
+            // Apresentar rentabilidade individual das obras.
+            if (elementos.tabelaObras) {
+                elementos.tabelaObras.replaceChildren();
+
+                const obras = Array.isArray(data.obras) ? data.obras : [];
+
+                if (obras.length === 0) {
+                    const linha = document.createElement("tr");
+                    const celula = document.createElement("td");
+
+                    celula.colSpan = 5;
+                    celula.textContent = "Não existem obras registadas.";
+
+                    linha.appendChild(celula);
+                    elementos.tabelaObras.appendChild(linha);
+                } else {
+                    obras.forEach((obra) => {
+                        const linha = document.createElement("tr");
+
+                        const margem = obra.margem_estimada_percentagem;
+                        const resultado = Number(obra.resultado_estimado || 0);
+
+                        let classeMargem = "margem-positiva";
+                        let textoMargem = "Rentável";
+
+                        if (resultado < 0) {
+                            classeMargem = "margem-negativa";
+                            textoMargem = "Prejuízo";
+                        } else if (margem !== null && margem < 15) {
+                            classeMargem = "margem-reduzida";
+                            textoMargem = "Margem reduzida";
+                        }
+
+
+                        const desvio = obra.desvio_custos;
+
+                        const valores = [
+                            obra.numero || "Sem número",
+                            euros(obra.valor_sem_iva),
+                            obra.custo_previsto === null ||
+                                obra.custo_previsto === undefined
+                                ? "Sem previsão"
+                                : euros(obra.custo_previsto),
+                            euros(obra.custos_reais),
+                            desvio === null || desvio === undefined
+                                ? "—"
+                                : (desvio > 0 ? "+" : "") + euros(desvio),
+                            euros(resultado),
+                            margem === null || margem === undefined
+                                ? "Sem dados"
+                                : Number(margem).toFixed(1).replace(".", ",") + "%"
+                        ];
+
+                        valores.forEach((valor, indice) => {
+                            const celula = document.createElement("td");
+                            celula.textContent = valor;
+
+                            if (indice === 6) {
+                                celula.classList.add(classeMargem);
+                                celula.title = textoMargem;
+                            }
+
+                            if (indice === 4 && desvio !== null && desvio !== undefined) {
+                                if (desvio > 0) {
+                                    celula.classList.add("desvio-positivo");
+                                    celula.title = "Custos acima do previsto";
+                                } else if (desvio < 0) {
+                                    celula.classList.add("desvio-negativo");
+                                    celula.title = "Custos abaixo do previsto";
+                                }
+                            }
+
+                            linha.appendChild(celula);
+                        });
+
+                        elementos.tabelaObras.appendChild(linha);
+
+
+                        elementos.tabelaObras.appendChild(linha);
+                    });
+                }
+            }
+            // Apresentar alertas.
+            if (elementos.alertas) {
+                elementos.alertas.replaceChildren();
+
+                const alertasDesvio =
+                    data.alertas?.obras_com_desvio_de_custos || [];
+
+                const alertasPrejuizo =
+                    data.alertas?.obras_com_custo_superior_ao_valor_orcamentado || [];
+
+                if (
+                    alertasDesvio.length === 0 &&
+                    alertasPrejuizo.length === 0
+                ) {
+                    const mensagem = document.createElement("p");
+                    mensagem.textContent =
+                        "Não existem alertas de custos nas obras analisadas.";
+                    elementos.alertas.appendChild(mensagem);
+                } else {
+                    alertasDesvio.forEach((obra) => {
+                        const aviso = document.createElement("p");
+                        aviso.textContent =
+                            "Desvio de custos — " + obra.numero +
+                            ": custos acima do previsto em " +
+                            euros(obra.desvio) + ".";
+                        elementos.alertas.appendChild(aviso);
+                    });
+
+                    alertasPrejuizo.forEach((obra) => {
+                        const aviso = document.createElement("p");
+                        aviso.textContent =
+                            "Risco de prejuízo — " + obra.numero +
+                            ": resultado estimado de " +
+                            euros(obra.diferenca) + ".";
+                        elementos.alertas.appendChild(aviso);
+                    });
+                }
+            }
+
+        } catch (erro) {
+            console.error(
+                "Erro ao atualizar o painel Intelligence:",
+                erro
+            );
+
+            if (elementos.atualizado) {
+                elementos.atualizado.textContent =
+                    "Não foi possível atualizar";
+            }
+
+            if (elementos.alertas) {
+                elementos.alertas.textContent =
+                    "Não foi possível carregar os alertas.";
+            }
+        }
+    }
+
+    // Atualizar quando o utilizador abre o Intelligence.
+    document.querySelectorAll('.nav-item[data-seccao="intelligence"]')
+        .forEach((botao) => {
+            botao.addEventListener("click", () => {
+                atualizarPainelIntelligence();
+            });
+        });
+
+    // Atualização inicial, caso o painel já esteja visível.
+    if (
+        document.getElementById("painelIntelligence") &&
+        !document.getElementById("painelIntelligence").hidden
+    ) {
+        atualizarPainelIntelligence();
+    }
 
     // Fim da aplicação
 })();
