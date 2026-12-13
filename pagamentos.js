@@ -87,7 +87,7 @@ async function carregarEstadoSubscricao() {
 
             if (informacaoPlano) {
                 informacaoPlano.textContent =
-                    "Subscrição: 14 dias gratuitos e depois 9,90 €/mês.";
+                    "Subscrição: 180 dias gratuitos e depois 9,90 €/mês.";
             }
 
             if (informacaoPagamento) {
@@ -174,7 +174,7 @@ async function carregarEstadoSubscricao() {
 
             if (informacaoPlano) {
                 informacaoPlano.textContent =
-                    "Plano OrçaFácil: 14 dias gratuitos. Podes aderir ao plano pago de 9,90 €/mês em qualquer momento.";
+                    "Plano OrçaFácil: 180 dias gratuitos. Podes aderir ao plano pago de 9,90 €/mês em qualquer momento.";
             }
 
             if (informacaoPagamento) {
@@ -337,12 +337,24 @@ async function carregarEstadoSubscricao() {
 // INICIAR PAGAMENTO OU PORTAL STRIPE
 // ==========================================
 
+
 async function iniciarPagamentoStripe() {
 
     const supabase = window.orcafacilSupabase;
 
     if (!supabase) {
         alert("Não foi possível ligar ao servidor.");
+        return;
+    }
+
+    // Abrir uma nova aba imediatamente para evitar bloqueio do navegador
+    const stripeWindow = window.open("about:blank", "_blank");
+
+    if (!stripeWindow) {
+        alert(
+            "O navegador bloqueou a abertura de uma nova aba. " +
+            "Permite as janelas de pop-up para o OrçaFácil e tenta novamente."
+        );
         return;
     }
 
@@ -385,7 +397,8 @@ async function iniciarPagamentoStripe() {
             );
         }
 
-        window.location.href = data.url;
+        // Abrir o Stripe na nova aba
+        stripeWindow.location.href = data.url;
 
     } catch (erro) {
 
@@ -394,12 +407,16 @@ async function iniciarPagamentoStripe() {
             erro
         );
 
+        // Fechar a nova aba se ocorrer algum erro
+        stripeWindow.close();
+
         alert(
             "Não foi possível abrir a gestão da subscrição. " +
             "Tenta novamente."
         );
     }
 }
+
 
 
 // ==========================================

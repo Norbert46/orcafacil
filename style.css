@@ -2708,3 +2708,58 @@ html {
         padding: 14px;
     }
 }
+
+/* ==========================================
+   ORÇAFÁCIL — MELHORIA VISUAL DO MENU LATERAL
+   ========================================== */
+
+.navegacao-lateral {
+    background: linear-gradient(180deg, #10356f 0%, #0b2854 100%);
+    box-shadow: 4px 0 18px rgba(15, 35, 70, 0.16);
+}
+
+.navegacao-lateral .nav-item {
+    min-height: 46px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    transition: background 0.2s ease,
+                color 0.2s ease,
+                border-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.navegacao-lateral .nav-icone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    font-size: 20px;
+    line-height: 1;
+}
+
+.navegacao-lateral .nav-item:hover {
+    background: rgba(255, 255, 255, 0.12);
+    border-color: rgba(255, 255, 255, 0.08);
+    transform: translateX(2px);
+}
+
+.navegacao-lateral .nav-item.ativo {
+    background: #ffffff;
+    color: #174ea6;
+    border-color: #dce8fa;
+    box-shadow: 0 3px 9px rgba(0, 0, 0, 0.12);
+}
+
+@media (min-width: 851px) {
+    .navegacao-lateral:not(:hover) .nav-item {
+        justify-content: center;
+        padding-left: 8px;
+        padding-right: 8px;
+    }
+
+    .navegacao-lateral:not(:hover) .nav-icone {
+        margin: 0;
+    }
+}
