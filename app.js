@@ -2516,6 +2516,7 @@
         botaoAdicionar.type = "button";
         botaoAdicionar.className = "primario";
         botaoAdicionar.textContent = "+ Adicionar tarefa";
+        botaoAdicionar.title = "Adiciona uma nova tarefa ao planeamento da obra, permitindo definir a descrição, as datas e o progresso.";
 
         botaoAdicionar.addEventListener("click", () => {
             mostrarFormularioTarefaPlaneamento(obra.id, null, obra);
@@ -2822,6 +2823,7 @@
 
             const progresso = document.createElement("p");
             progresso.textContent = "Progresso: " + tarefa.progresso + "%";
+            progresso.title = "Percentagem de conclusão da tarefa: 0% significa por iniciar e 100% significa concluída.";
 
             const barraProgresso = document.createElement("div");
             barraProgresso.className = "barra-progresso-tarefa";
@@ -2952,6 +2954,7 @@
         const formulario = document.createElement("div");
         formulario.id = "formularioTarefaPlaneamento";
         formulario.className = "formulario-pagamento-obra";
+        formulario.classList.add("formulario-tarefa-planeamento");
 
         const titulo = document.createElement("h3");
         titulo.textContent = tarefa ? "Editar tarefa" : "Nova tarefa";
@@ -3011,13 +3014,32 @@
             campoEstado.appendChild(opcao);
         });
 
+        const grupoProgresso = document.createElement("div");
+        grupoProgresso.className = "grupo-progresso-tarefa";
+
+        const linhaProgresso = document.createElement("div");
+        linhaProgresso.className = "linha-progresso-tarefa";
+
+        const etiquetaProgresso = document.createElement("label");
+        etiquetaProgresso.textContent = "Percentagem de acabamento";
+
+        const valorProgresso = document.createElement("strong");
+        valorProgresso.textContent = `${tarefa?.progresso ?? 0}%`;
+
         const campoProgresso = document.createElement("input");
-        campoProgresso.type = "number";
+        campoProgresso.type = "range";
         campoProgresso.min = "0";
         campoProgresso.max = "100";
+        campoProgresso.step = "5";
         campoProgresso.value = tarefa?.progresso ?? 0;
-        campoProgresso.placeholder = "Progresso (%)";
+        campoProgresso.title = "Arrasta para definir a percentagem de acabamento.";
 
+        campoProgresso.addEventListener("input", () => {
+            valorProgresso.textContent = `${campoProgresso.value}%`;
+        });
+
+        linhaProgresso.append(etiquetaProgresso, valorProgresso);
+        grupoProgresso.append(linhaProgresso, campoProgresso);
         campoEstado.addEventListener("change", () => {
 
             const dependenciaId = campoDependencia.value;
@@ -3189,20 +3211,10 @@
             }
         });
 
-        formulario.append(
-            titulo,
-            campoDescricao,
-            campoInicio,
-            campoFim,
-            labelDependencia,
-            campoDependencia,
-            campoEstado,
-            campoProgresso,
-            campoObservacoes,
-            guardar,
-            cancelar
-        );
-
+        formulario.append(titulo, campoDescricao, campoInicio, campoFim,
+            labelDependencia, campoDependencia, campoEstado, grupoProgresso,
+            campoObservacoes, guardar, cancelar);
+            
         const botaoAdicionar = Array.from(detalhe.querySelectorAll("button"))
             .find(botao => botao.textContent.trim() === "+ Adicionar tarefa");
 
@@ -4750,6 +4762,7 @@
         const botaoAdicionar = document.createElement("button");
         botaoAdicionar.type = "button";
         botaoAdicionar.textContent = "+ Adicionar trabalho";
+        botaoAdicionar.title = "Adiciona uma nova linha ao orçamento, com descrição, quantidade, unidade e preço unitário.";
         botaoAdicionar.className = "primario";
 
         botaoAdicionar.addEventListener("click", () => {
@@ -5062,7 +5075,13 @@
             await mostrarCustosReaisObra(obraId);
         });
 
-        secao.appendChild(formulario);
+        const botaoAdicionar = secao.querySelector("button.primario");
+
+        if (botaoAdicionar) {
+            botaoAdicionar.insertAdjacentElement("afterend", formulario);
+        } else {
+            secao.appendChild(formulario);
+        }
     }
 
     async function mostrarHistorico() {

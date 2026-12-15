@@ -46,6 +46,7 @@ body {
    CABEÇALHO
    ========================================== */
 
+
 .topbar {
     min-height: 76px;
     padding: 16px max(5%, calc((100% - 1180px) / 2));
@@ -56,6 +57,7 @@ body {
     background: linear-gradient(110deg, var(--azul-profundo), var(--azul-escuro));
     color: white;
     box-shadow: 0 3px 14px rgba(16, 43, 82, 0.16);
+    flex-wrap: wrap;
 }
 
 .logo {
@@ -64,6 +66,7 @@ body {
     font-size: 29px;
     font-weight: 850;
     letter-spacing: -1.4px;
+    flex-shrink: 0;
 }
 
 .logo span {
@@ -75,6 +78,63 @@ body {
     font-size: 13px;
     font-weight: 500;
     letter-spacing: 0.2px;
+}
+
+.menu-publico {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-left: auto;
+}
+
+.menu-publico a {
+    color: white;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 600;
+    padding: 10px 14px;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+}
+
+.menu-publico a:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.menu-publico .botao-menu-registo {
+    background: #2563eb;
+    color: white;
+    padding: 11px 18px;
+}
+
+.menu-publico .botao-menu-registo:hover {
+    background: #1d4ed8;
+}
+
+@media (max-width: 700px) {
+    .topbar {
+        justify-content: center;
+        text-align: center;
+        gap: 10px;
+    }
+
+    .subtitulo {
+        width: 100%;
+    }
+
+    .menu-publico {
+        width: 100%;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-left: 0;
+        gap: 6px;
+    }
+
+    .menu-publico a {
+        font-size: 13px;
+        padding: 9px 11px;
+    }
 }
 
 /* ==========================================
@@ -2762,4 +2822,87 @@ html {
     .navegacao-lateral:not(:hover) .nav-icone {
         margin: 0;
     }
+}
+/* Barra de progresso das tarefas */
+.barra-progresso-tarefa {
+    width: 100%;
+    height: 13px;
+    background: #e8edf4;
+    border-radius: 20px;
+    overflow: hidden;
+    margin: 10px 0 16px;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+/* Preenchimento da barra */
+.barra-progresso-tarefa-preenchimento {
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, #2563eb, #38bdf8);
+    transition: width 0.6s ease;
+    box-shadow: 0 1px 5px rgba(37, 99, 235, 0.3);
+}
+.formulario-tarefa-planeamento {
+    background: #f8fafc;
+    border: 1px solid #dbe3ee;
+    border-radius: 12px;
+    padding: 22px;
+    margin: 15px 0 22px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.formulario-tarefa-planeamento h3 {
+    margin: 0 0 18px;
+    color: #1e3a5f;
+    font-size: 18px;
+}
+
+.formulario-tarefa-planeamento input,
+.formulario-tarefa-planeamento select,
+.formulario-tarefa-planeamento textarea {
+    width: 100%;
+    box-sizing: border-box;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 11px 12px;
+    margin-bottom: 12px;
+    background: white;
+}
+
+.formulario-tarefa-planeamento input:focus,
+.formulario-tarefa-planeamento select:focus,
+.formulario-tarefa-planeamento textarea:focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+.grupo-progresso-tarefa {
+    margin: 15px 0;
+    padding: 16px;
+    background: #f1f5f9;
+    border-radius: 10px;
+}
+
+.linha-progresso-tarefa {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.linha-progresso-tarefa label {
+    font-weight: 600;
+    color: #334155;
+}
+
+.linha-progresso-tarefa strong {
+    color: #15803d;
+    font-size: 20px;
+}
+
+.grupo-progresso-tarefa input[type="range"] {
+    width: 100%;
+    accent-color: #16a34a;
+    cursor: pointer;
 }
